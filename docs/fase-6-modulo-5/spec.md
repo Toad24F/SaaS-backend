@@ -102,7 +102,7 @@ Estas convenciones forman parte de la propuesta; no se presentan como respuestas
 - **RF-41.** Cuando se registre una reserva con hasta seis horas hasta su inicio, el sistema deberá clasificarla como próxima y asignar 15 minutos para confirmar únicamente si ese plazo termina antes del inicio.
 - **RF-42.** Si los 15 minutos no terminan antes del inicio, el sistema deberá mantener la cita bajo seguimiento manual, sin cancelación automática por ese plazo.
 - **RF-43.** Cuando se asigne un plazo, el sistema deberá conservar la categoría, condiciones y vencimiento aplicados a la cita y mostrarlos al cliente en la zona horaria de la sucursal; un cambio posterior de configuración no deberá modificarlos.
-- **RF-44.** Cuando se alcance el vencimiento de una cita que continúe Pendiente y cumpla las condiciones de cancelación automática, el sistema deberá cancelarla, registrar el motivo «Falta de confirmación dentro del plazo» y liberar únicamente su ocupación.
+- **RF-44.** Cuando se alcance el vencimiento de una cita que continúe Pendiente y cumpla las condiciones de cancelación automática, el sistema deberá cancelarla, registrar el motivo «Falta de confirmación dentro del plazo», liberar únicamente su ocupación y dejar en cola un único aviso de cancelación por WhatsApp con el resumen de la cita.
 - **RF-45.** Si compiten confirmación, cancelación automática, cancelación manual o reprogramación, el sistema deberá conservar un único resultado coherente; una cita ya Confirmada no deberá cancelarse por falta de confirmación.
 - **RF-46.** Si el personal devuelve una cita a Pendiente después de haber estado Confirmada, el sistema deberá exigir seguimiento manual sin reutilizar un plazo vencido ni iniciar silenciosamente otro.
 
@@ -166,7 +166,7 @@ Estas convenciones forman parte de la propuesta; no se presentan como respuestas
 - Acceso del Profesional al directorio completo, unión de fichas o gestión de citas ajenas.
 - Cambio de servicio, sucursal, Profesional o costo histórico mediante reprogramación.
 - Cuentas de clientes y consulta pública de historiales.
-- Campañas de WhatsApp y avisos adicionales distintos del mensaje inicial y recordatorio.
+- Campañas de WhatsApp y avisos adicionales distintos del mensaje inicial, el recordatorio y la cancelación automática por falta de confirmación.
 - Borrado de citas o clientes como parte de la actualización.
 - Elección de proveedor, arquitectura, rutas, esquemas y mecanismos técnicos: corresponden al plan posterior.
 

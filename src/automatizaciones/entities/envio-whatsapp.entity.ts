@@ -1,6 +1,6 @@
 import { Check, Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
-export type TipoEnvioWhatsapp = 'inicial_pendiente' | 'inicial_confirmada' | 'recordatorio';
+export type TipoEnvioWhatsapp = 'inicial_pendiente' | 'inicial_confirmada' | 'recordatorio' | 'cancelacion_por_plazo';
 export type EstadoEnvioWhatsapp = 'pendiente' | 'en_proceso' | 'aceptado' | 'entregado' | 'leido' | 'fallido' | 'incierto' | 'descartado';
 
 /** Una fila es un efecto lógico; lease y reintento no crean otro envío. */
@@ -23,7 +23,7 @@ export class EnvioWhatsapp {
   @Column({ name: 'negocio_id', type: 'int', unsigned: true }) negocioId: number;
   @Column({ name: 'cita_id', type: 'int', unsigned: true }) citaId: number;
   @Column({ type: 'int', unsigned: true }) generacion: number;
-  @Column({ type: 'enum', enum: ['inicial_pendiente', 'inicial_confirmada', 'recordatorio'] }) tipo: TipoEnvioWhatsapp;
+  @Column({ type: 'enum', enum: ['inicial_pendiente', 'inicial_confirmada', 'recordatorio', 'cancelacion_por_plazo'] }) tipo: TipoEnvioWhatsapp;
   @Column({ name: 'clave_efecto', type: 'varchar', length: 160 }) claveEfecto: string;
   // Solo datos mínimos de la plantilla; las notas clínicas no pertenecen a la bandeja.
   @Column({ name: 'destino_e164', type: 'varchar', length: 16 }) destinoE164: string;

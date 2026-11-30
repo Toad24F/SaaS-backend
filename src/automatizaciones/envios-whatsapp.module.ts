@@ -58,6 +58,7 @@ function crearTransporte(): MetaWhatsapp {
       inicial_pendiente: process.env.WHATSAPP_PLANTILLA_PENDIENTE ?? '',
       inicial_confirmada: process.env.WHATSAPP_PLANTILLA_CONFIRMADA ?? '',
       recordatorio: process.env.WHATSAPP_PLANTILLA_RECORDATORIO ?? '',
+      cancelacion_por_plazo: process.env.WHATSAPP_PLANTILLA_CANCELACION ?? '',
     },
   }, async (referencia) => {
     // El despliegue inyecta el mapa secreto y conserva solo sus claves secret:// en la base.

@@ -14,7 +14,7 @@ export class AccionConfirmacion {
   @Column({ name: 'negocio_id', type: 'int', unsigned: true }) negocioId: number;
   @Column({ name: 'cita_id', type: 'int', unsigned: true }) citaId: number;
   @Column({ type: 'int', unsigned: true }) generacion: number;
-  @Column({ name: 'tipo_envio', type: 'enum', enum: ['inicial_pendiente', 'inicial_confirmada', 'recordatorio'], default: 'inicial_pendiente' }) tipoEnvio: string;
+  @Column({ name: 'tipo_envio', type: 'enum', enum: ['inicial_pendiente', 'inicial_confirmada', 'recordatorio', 'cancelacion_por_plazo'], default: 'inicial_pendiente' }) tipoEnvio: string;
   @Column({ name: 'envio_id', type: 'bigint', unsigned: true }) envioId: string;
   @Column({ name: 'token_hash', type: 'char', length: 64, charset: 'ascii', collation: 'ascii_bin' }) tokenHash: string;
   @Column({ name: 'expira_en', type: 'datetime', precision: 3 }) expiraEn: Date;

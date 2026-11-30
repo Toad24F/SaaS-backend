@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { AccionesWhatsappService } from '../src/automatizaciones/acciones-whatsapp.service';
+import { ArrendamientoWhatsappService } from '../src/automatizaciones/arrendamiento-whatsapp.service';
 import { CancelacionAutomaticaCitasService } from '../src/automatizaciones/cancelacion-automatica-citas.service';
 import { EfectoInicialService } from '../src/automatizaciones/efecto-inicial.service';
 import { AccionConfirmacion } from '../src/automatizaciones/entities/accion-confirmacion.entity';
 import { CanalWhatsapp } from '../src/automatizaciones/entities/canal-whatsapp.entity';
 import { CondicionConfirmacionCita } from '../src/automatizaciones/entities/condicion-confirmacion-cita.entity';
 import { EnvioWhatsapp } from '../src/automatizaciones/entities/envio-whatsapp.entity';
+import { ProcesadorWhatsappService } from '../src/automatizaciones/procesador-whatsapp.service';
 import { RecepcionWhatsappService } from '../src/automatizaciones/recepcion-whatsapp.service';
 import { extraerRecibosWhatsapp } from '../src/automatizaciones/recibos-whatsapp';
+import { TransporteWhatsappControlado } from '../src/automatizaciones/transporte-whatsapp';
 import { CambioEstadoCitaService } from '../src/citas/cambio-estado-cita.service';
 import { CambioHorarioCitaService } from '../src/citas/cambio-horario-cita.service';
 import { IntentosCitaManualService } from '../src/citas/intentos-cita-manual.service';
@@ -15,6 +18,7 @@ import { RegistroCitaManualService } from '../src/citas/registro-cita-manual.ser
 import { EventoCita } from '../src/citas/entities/evento-cita.entity';
 import { Cita } from '../src/disponibilidad/entities/cita.entity';
 import { OcupacionesService } from '../src/disponibilidad/ocupaciones.service';
+import { PoliticaAccesoLicenciaService } from '../src/licencias/services/politica-acceso-licencia.service';
 import { CortesReporteService } from '../src/reportes/cortes-reporte.service';
 import { Not } from 'typeorm';
 import request from 'supertest';
@@ -160,7 +164,10 @@ describe('M5-T098–T100 · Carreras de ocupación y confirmación', () => {
       expect(await m.envios()).toEqual(moverPrimero ? [
         expect.objectContaining({ generacion: 1, estado: 'leido' }),
         expect.objectContaining({ generacion: 2, tipo: 'recordatorio', programadoEn: new Date('2026-11-09T04:20:00Z') }),
-      ] : [expect.objectContaining({ generacion: 1, estado: 'leido' })]);
+      ] : [
+        expect.objectContaining({ generacion: 1, estado: 'leido' }),
+        expect.objectContaining({ generacion: 1, tipo: 'cancelacion_por_plazo', estado: 'pendiente' }),
+      ]);
       // Reintentar la acción anterior deja intactas la generación y la ocupación que ganaron.
       await pulsarBoton(f.app, m);
       expect((await f.db.manager.findOneByOrFail(AccionConfirmacion, { envioId: m.envio.id })).consumidoEn).toBeNull();
@@ -320,9 +327,26 @@ describe('M5-T088–T090 · Cancelación automática y seguimiento', () => {
       expect(await m.leer()).toEqual(antes);
       expect((await m.condiciones())[0].estadoPolitica).toBe('pendiente');
       expect(await m.eventos()).toHaveLength(0);
+      expect(await m.envios()).toHaveLength(1);
       await f.db.query('DROP TRIGGER m5_cancelacion_falla');
       expect(await m.cancelar.ejecutarLote()).toEqual({ canceladas: 1, seguimiento: 0 });
       expect(await m.eventos()).toHaveLength(1);
+      expect(await m.cancelar.ejecutarLote()).toEqual({ canceladas: 0, seguimiento: 0 });
+      expect(await m.envios()).toEqual([
+        expect.objectContaining({ tipo: 'inicial_pendiente' }),
+        expect.objectContaining({ tipo: 'cancelacion_por_plazo', estado: 'pendiente',
+          programadoEn: m.plazo, utilHasta: inicio }),
+      ]);
+
+      const transporte = new TransporteWhatsappControlado({ estado: 'aceptado', referencia: 'wamid.cancelacion' });
+      const procesador = new ProcesadorWhatsappService(f.db, f.reloj,
+        new ArrendamientoWhatsappService(f.db, f.reloj), f.app.get(PoliticaAccesoLicenciaService), transporte);
+      expect(await procesador.ejecutarUna()).toBe(true);
+      expect(transporte.solicitudes).toEqual([expect.objectContaining({
+        tipo: 'cancelacion_por_plazo', plantilla: { cuerpo: expect.arrayContaining(['Histórico']) },
+      })]);
+      expect((await m.envios()).at(-1)).toMatchObject({ tipo: 'cancelacion_por_plazo', estado: 'aceptado', intentos: 1 });
+      expect((await m.leer()).estado).toBe('cancelada');
     });
   });
 

@@ -83,6 +83,8 @@ export class ProcesadorWhatsappService {
         }
         plantilla = construirPlantillaWhatsapp(cita, { tipo: envio.tipo, vencimientoUtc: condicion.vencimientoUtc,
           respuestaRapida: accion });
+      } else if (envio.tipo === 'cancelacion_por_plazo') {
+        plantilla = construirPlantillaWhatsapp(cita, { tipo: envio.tipo });
       } else {
         const ubicacion = await manager.getRepository(Sucursal).findOneOrFail({
           where: { id: cita.sucursalId, negocioId: cita.negocioId }, select: { urlGoogleMaps: true, direccion: true },
@@ -120,6 +122,10 @@ function esUtil(envio: EnvioWhatsapp, cita: Cita, condicion: CondicionConfirmaci
     return cita.estado === 'pendiente' && (condicion.estadoPolitica === 'pendiente'
       || (condicion.estadoPolitica === 'seguimiento_manual' && condicion.vencimientoUtc === null))
       && (!condicion.vencimientoUtc || ahora < condicion.vencimientoUtc);
+  }
+  if (envio.tipo === 'cancelacion_por_plazo') {
+    return cita.estado === 'cancelada' && cita.causaCancelacion === 'falta_confirmacion_plazo'
+      && condicion.estadoPolitica === 'cancelada';
   }
   return cita.estado === 'confirmada' && condicion.estadoPolitica === 'confirmada'
     && (envio.tipo !== 'recordatorio' || condicion.categoria === 'normal');

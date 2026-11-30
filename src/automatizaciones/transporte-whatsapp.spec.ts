@@ -39,6 +39,7 @@ describe('M5-T074–T076, transporte y plantillas de WhatsApp', () => {
     const recordatorio = construirPlantillaWhatsapp(cita, {
       tipo: 'recordatorio', ubicacion: { direccion, urlGoogleMaps: null },
     });
+    const cancelacion = construirPlantillaWhatsapp(cita, { tipo: 'cancelacion_por_plazo' });
     expect(pendiente).toMatchObject({ respuestaRapida: 'acción' });
     expect(pendiente.cuerpo[5]).toMatch(/12:00.*America\/Chihuahua.*cancelación/i);
     expect(construirPlantillaWhatsapp(cita, {
@@ -49,6 +50,7 @@ describe('M5-T074–T076, transporte y plantillas de WhatsApp', () => {
     expect(recordatorio.cuerpo[5]).toBe('https://www.google.com/maps/search/?api=1&query=Av.+Col%C3%B3n+123%2C+Chihuahua');
     expect(confirmada).not.toHaveProperty('respuestaRapida');
     expect(recordatorio).not.toHaveProperty('respuestaRapida');
+    expect(cancelacion).toEqual({ cuerpo: confirmada.cuerpo.slice(0, 5) });
     for (const plantilla of [pendiente, confirmada, recordatorio]) {
       expect(plantilla.cuerpo).toHaveLength(6);
       expect(plantilla.cuerpo.slice(0, 4)).toEqual([
@@ -61,7 +63,19 @@ describe('M5-T074–T076, transporte y plantillas de WhatsApp', () => {
 
   const configuracion = { versionGraph: 'v26.0', idioma: 'es_MX', plantillas: {
     inicial_pendiente: 'cita_pendiente', inicial_confirmada: 'cita_confirmada', recordatorio: 'cita_recordatorio',
+    cancelacion_por_plazo: 'cita_cancelada_por_plazo',
   } };
+
+  it('envía el aviso de cancelación con el cuerpo y sin botón', async () => {
+    const http = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>(
+      async () => Response.json({ messages: [{ id: 'wamid.cancelacion' }] }));
+    const meta = new MetaWhatsapp(configuracion, async () => 'token', http);
+    await meta.enviar({ ...solicitud, tipo: 'cancelacion_por_plazo', plantilla: { cuerpo: ['Resumen'] } });
+    expect(JSON.parse(String(http.mock.calls[0][1]?.body)).template).toEqual({
+      name: 'cita_cancelada_por_plazo', language: { code: 'es_MX' },
+      components: [{ type: 'body', parameters: [{ type: 'text', text: 'Resumen' }] }],
+    });
+  });
 
   it('usa remitente y versión explícitos y resuelve Bearer fuera del cuerpo', async () => {
     const secreto = jest.fn(async () => 'token-sintetico');

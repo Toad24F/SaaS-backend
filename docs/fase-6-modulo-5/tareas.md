@@ -424,7 +424,7 @@ Evidencia del lote [M5-T051–M5-T053](resultados-tareas/m5-t051-t053.md).
 - [x] **M5-T089 — Aplicar cancelación automática segura** (25 min).
   - **RF:** RF-37–RF-38, RF-44–RF-45, RF-60. **Depende de:** M5-T088, M5-T083, M5-T058.
   - **Hecho cuando:** Solo Pendiente futura con entrega válida se cancela una vez, con causa y liberación de su ocupación.
-  - **Evidencia:** [M5-T088–T093](resultados-tareas/m5-t088-t093.md).
+  - **Evidencia:** [M5-T088–T093](resultados-tareas/m5-t088-t093.md) · [Aviso por falta de confirmación](resultados-tareas/aviso-cancelacion-whatsapp.md).
 
 - [x] **M5-T090 — Derivar excepciones a seguimiento manual** (25 min).
   - **RF:** RF-37–RF-38, RF-42, RF-44. **Depende de:** M5-T089.

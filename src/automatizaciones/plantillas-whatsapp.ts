@@ -30,14 +30,16 @@ function fechaEnZona(instante: Date, zona: string): string {
 
 type DatosPlantillaWhatsapp =
   | { tipo: 'inicial_pendiente'; vencimientoUtc: Date | null; respuestaRapida: string }
-  | { tipo: Exclude<TipoEnvioWhatsapp, 'inicial_pendiente'>; ubicacion: Pick<Sucursal, 'urlGoogleMaps' | 'direccion'> };
+  | { tipo: 'cancelacion_por_plazo' }
+  | { tipo: Exclude<TipoEnvioWhatsapp, 'inicial_pendiente' | 'cancelacion_por_plazo'>; ubicacion: Pick<Sucursal, 'urlGoogleMaps' | 'direccion'> };
 
-/** Los cinco primeros parámetros siguen el mismo orden en las tres plantillas. */
+/** Las plantillas comparten los cinco parámetros del resumen. */
 export function construirPlantillaWhatsapp(cita: Cita, datos: DatosPlantillaWhatsapp): PlantillaWhatsapp {
   const resumen = resumenWhatsapp(cita);
   const cuerpo = [resumen.nombreNegocio ?? 'Negocio', resumen.nombreServicio ?? 'Servicio',
     resumen.nombreSucursal ?? 'Sucursal', resumen.nombreProfesional ?? 'Profesional',
     fechaEnZona(cita.inicioUtc, resumen.zonaHoraria)];
+  if (datos.tipo === 'cancelacion_por_plazo') return { cuerpo };
   if (datos.tipo !== 'inicial_pendiente') {
     const { urlGoogleMaps, direccion } = datos.ubicacion;
     cuerpo.push(urlGoogleMaps ?? `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: direccion })}`);
