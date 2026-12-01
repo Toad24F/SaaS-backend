@@ -1,6 +1,7 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import { DataSource, EntityManager, LessThanOrEqual, MoreThan } from 'typeorm';
 import { Rol } from '../auth/enums/rol.enum';
 import { fechaCivilCita } from '../citas/horario-agenda';
@@ -40,6 +41,8 @@ function metadatos({ id, filtros, fechaCorte, expiraEn }: CorteReporte) {
 
 @Injectable()
 export class CortesReporteService {
+  private readonly logger = new Logger(CortesReporteService.name);
+
   constructor(
     @InjectDataSource() private readonly db: DataSource,
     @Inject(RELOJ) private readonly reloj: Reloj,
@@ -47,7 +50,8 @@ export class CortesReporteService {
 
   async crear(actorUsuarioId: number, entrada: unknown) {
     const filtros = validarFiltrosCorte(entrada);
-    return this.db.transaction('REPEATABLE READ', async (manager) => {
+    const inicio = performance.now();
+    const { corte, filas } = await this.db.transaction('REPEATABLE READ', async (manager) => {
       // La primera lectura sin bloqueo abre la fotografía compartida por todo el corte.
       const fechaCorte = this.reloj.ahora();
       const negocioId = await this.negocioDelAdministrador(manager, actorUsuarioId);
@@ -55,11 +59,14 @@ export class CortesReporteService {
 
       const corte = { id: randomUUID(), filtros, fechaCorte, expiraEn: new Date(fechaCorte.getTime() + DIA_MS) };
       await manager.insert(CorteReporte, { ...corte, negocioId, actorUsuarioId });
-      await this.materializarFilas(manager, negocioId, corte.id, filtros);
+      const filas = await this.materializarFilas(manager, negocioId, corte.id, filtros);
       // El commit publica cabecera y filas juntas, incluso si no hubo citas en el periodo.
       await manager.update(CorteReporte, { id: corte.id }, { completo: true });
-      return corte;
+      return { corte, filas };
     });
+    // El evento representa únicamente cortes publicados y contiene solo métricas numéricas.
+    this.logger.log({ evento: 'corte_materializado', filas, duracionMs: Math.round(performance.now() - inicio) });
+    return corte;
   }
 
   /** Autoriza la cabecera antes de que un consumidor pueda consultar sus filas. */
@@ -173,6 +180,7 @@ export class CortesReporteService {
 
     // El cursor limita memoria y tamaño del INSERT, sin limitar el total del reporte.
     let cursor = 0;
+    let total = 0;
     for (;;) {
       const citas = await consulta.setParameter('cursor', cursor).getMany();
       const filas = citas.flatMap(({ id, zonaHorariaReserva, ...datos }) => {
@@ -181,7 +189,8 @@ export class CortesReporteService {
         return [{ corteId, citaId: id, fechaCivil, ...datos }];
       });
       if (filas.length) await manager.insert(FilaCorteReporte, filas);
-      if (citas.length < TAMANO_LOTE) return;
+      total += filas.length;
+      if (citas.length < TAMANO_LOTE) return total;
       cursor = citas[citas.length - 1].id;
     }
   }

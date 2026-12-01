@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { Logger } from '@nestjs/common';
 import request from 'supertest';
 import { QueryFailedError, SelectQueryBuilder } from 'typeorm';
 import { Rol } from '../src/auth/enums/rol.enum';
@@ -126,7 +127,13 @@ describe('M5-T111–T114 · HTTP de cortes de reportes', () => {
       const ids = await sembrar(f, 2507, 37);
       const propio = api(f);
       const comienzo = performance.now();
-      const { body: corte } = await propio.crear().expect(201);
+      // La cifra del corte solo se publica tras confirmar sus 2.507 filas.
+      const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+      const { body: corte } = await propio.crear().expect(201).then((respuesta) => {
+        expect(log.mock.calls).toContainEqual([{ evento: 'corte_materializado',
+          filas: 2507, duracionMs: expect.any(Number) }]);
+        return respuesta;
+      }).finally(() => log.mockRestore());
       const materializado = performance.now();
       const { body: resumen } = await propio.resumen(corte.id).expect(200);
       const resumido = performance.now();

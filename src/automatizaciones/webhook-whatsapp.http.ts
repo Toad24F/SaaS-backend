@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, ForbiddenException, Get, Header, Headers, HttpCode,
-  Inject, Post, Query, Req, type INestApplication } from '@nestjs/common';
+  Inject, Post, Query, Req, ServiceUnavailableException, type INestApplication } from '@nestjs/common';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { raw, type ErrorRequestHandler, type Request, type RequestHandler } from 'express';
 import { extraerRecibosWhatsapp } from './recibos-whatsapp';
@@ -58,7 +58,13 @@ export class WebhookWhatsappController {
     } catch {
       throw new BadRequestException('JSON de webhook inválido.');
     }
-    await this.recepcion.recibir(extraerRecibosWhatsapp(datos, secreto), secreto);
+    const recibos = extraerRecibosWhatsapp(datos, secreto);
+    try {
+      await this.recepcion.recibir(recibos, secreto);
+    } catch {
+      // El proveedor puede repetir el lote, sin que Nest registre cuerpo, SQL o secreto.
+      throw new ServiceUnavailableException('No se pudo completar la recepción de WhatsApp.');
+    }
     return { recibido: true };
   }
 }

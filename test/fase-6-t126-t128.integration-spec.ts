@@ -22,7 +22,8 @@ describe('M5-T126–T128: actualización conservadora desde citas con folio', ()
       [negocio.id, negocio.profesionales[0], 'intento_previo_123456', huella, citaId,
         new Date('2026-11-24T12:00:00Z')]);
       const migraciones = await db.runMigrations({ transaction: 'each' });
-      expect(migraciones.map(migracion => migracion.name)).toEqual([
+      // Verifica el orden de retirada sin impedir que el escenario aplique versiones posteriores.
+      expect(migraciones.map(migracion => migracion.name).filter(nombre => nombre.includes('Folio'))).toEqual([
         'LimpiezaFolioEventos1760000067000', 'RetiradaFolioCitas1760000068000',
       ]);
 

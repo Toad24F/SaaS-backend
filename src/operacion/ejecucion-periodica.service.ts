@@ -7,6 +7,7 @@ import { AvisosVencimientoService } from '../licencias/services/avisos-vencimien
 import { ConciliadorSuspensionesService } from '../licencias/services/conciliador-suspensiones.service';
 import { PersonalizacionPortalService } from '../personalizacion-portal/personalizacion-portal.service';
 import { CortesReporteService } from '../reportes/cortes-reporte.service';
+import { MetricasOperativasService } from './metricas-operativas.service';
 
 export const EJECUTOR_AUTOMATICO = Symbol('EJECUTOR_AUTOMATICO');
 const INTERVALO_MS = 60_000;
@@ -26,13 +27,19 @@ export class EjecucionPeriodicaService implements OnApplicationBootstrap, OnModu
     @Optional() @Inject(EJECUTOR_AUTOMATICO)
     private readonly automatico = process.env.NODE_ENV !== 'test',
     private readonly personalizacion?: PersonalizacionPortalService,
-    private readonly reportes?: CortesReporteService) {}
+    private readonly reportes?: CortesReporteService,
+    @Optional() private readonly metricas?: MetricasOperativasService) {}
 
   async onApplicationBootstrap(): Promise<void> {
     if (!this.automatico) return;
     // En producción la ausencia de secretos impide arrancar el envío automático.
     if (process.env.NODE_ENV !== 'test') verificarConfiguracionCorreo(process.env);
-    await this.ciclo();
+    try {
+      await this.ciclo();
+    } catch {
+      // Conserva el fallo de arranque sin pasar errores SQL o del transporte al logger de Nest.
+      throw new Error('Ciclo inicial de operación no disponible.');
+    }
     this.temporizador = setInterval(() => {
       void this.ciclo().catch(() => this.logger.error('Ciclo de correo no disponible.'));
     }, INTERVALO_MS);
@@ -58,7 +65,11 @@ export class EjecucionPeriodicaService implements OnApplicationBootstrap, OnModu
       // La lectura aplica la caducidad aunque la eliminación física se retrase o deba reintentarse.
       await this.reportes?.limpiarCortesVencidos(ahora)
         .catch(() => this.logger.error('Limpieza de cortes de reportes no disponible.'));
-    } finally { this.enCurso = false; }
+    } finally {
+      // Una interrupción en correo no oculta el atraso de las demás bandejas.
+      try { await this.metricas?.registrar(this.reloj.ahora()); }
+      finally { this.enCurso = false; }
+    }
   }
 
   async onModuleDestroy(): Promise<void> {

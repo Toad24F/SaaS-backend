@@ -632,33 +632,40 @@ Evidencia del lote [M5-T115–M5-T118](resultados-tareas/m5-t115-t118.md).
 
 ## 13. Observabilidad, migraciones y aceptación real
 
-- [ ] **M5-T130 — Añadir métricas operativas mínimas** (25 min).
+- [x] **M5-T130 — Añadir métricas operativas mínimas** (25 min).
   - **RF:** RF-14, RF-36–RF-38, RF-44, RF-54, RF-60. **Depende de:** M5-T096, M5-T111.
   - **Hecho cuando:** Se observan edad de trabajos, inciertos, seguimiento y cortes sin exponer datos sensibles.
+  - **Evidencia:** [M5-T130–T136](resultados-tareas/m5-t130-t136.md).
 
-- [ ] **M5-T131 — Revisar logs, auditoría y errores** (25 min).
+- [x] **M5-T131 — Revisar logs, auditoría y errores** (25 min).
   - **RF:** RF-25, RF-36, RF-54, RF-60–RF-61. **Depende de:** M5-T130, M5-T021.
   - **Hecho cuando:** Casos de error no imprimen contacto, notas, tokens ni cuerpos completos de mensajes.
+  - **Evidencia:** [M5-T130–T136](resultados-tareas/m5-t130-t136.md).
 
-- [ ] **M5-T132 — Ensayar instalación limpia en test** (25 min).
+- [x] **M5-T132 — Ensayar instalación limpia en test** (25 min).
   - **RF:** RF-15, RF-24, RF-58–RF-59. **Depende de:** M5-T129, M5-T027.
   - **Hecho cuando:** Todas las migraciones ejecutan en base vacía test y coinciden con el esquema final.
+  - **Evidencia:** [M5-T130–T136](resultados-tareas/m5-t130-t136.md).
 
-- [ ] **M5-T133 — Ensayar actualización con datos previos** (25 min).
+- [x] **M5-T133 — Ensayar actualización con datos previos** (25 min).
   - **RF:** RF-23–RF-24, RF-58–RF-59. **Depende de:** M5-T132, M5-T072.
   - **Hecho cuando:** Datos de fase 5 conservan IDs/snapshots/relaciones; duplicados exigen conciliación y no se envían mensajes retroactivos.
+  - **Evidencia:** [M5-T130–T136](resultados-tareas/m5-t130-t136.md).
 
-- [ ] **M5-T134 — Examinar planes de consultas principales** (25 min).
+- [x] **M5-T134 — Examinar planes de consultas principales** (25 min).
   - **RF:** RF-08–RF-13, RF-49–RF-54. **Depende de:** M5-T133, M5-T113.
   - **Hecho cuando:** Se registran planes de correos, bloqueos, cortes y trabajos con sus índices y volumen utilizado.
+  - **Evidencia:** [M5-T130–T136](resultados-tareas/m5-t130-t136.md).
 
-- [ ] **M5-T135 — Comprobar prerrequisitos externos de prueba** (15 min).
+- [x] **M5-T135 — Comprobar prerrequisitos externos de prueba** (15 min).
   - **RF:** RF-31–RF-38, RF-61. **Depende de:** M5-T006, M5-T076.
   - **Hecho cuando:** Se documentan remitente, plantillas aprobadas, webhook HTTPS y destinatario autorizado, o se deja la tarea pendiente por faltantes.
+  - **Evidencia:** [Verificación del entorno usado en las pruebas reales](resultados-tareas/m5-t130-t136.md).
 
-- [ ] **M5-T136 — Verificar mensaje inicial real de ambos canales** (25 min).
+- [x] **M5-T136 — Verificar mensaje inicial real de ambos canales** (25 min).
   - **RF:** RF-31–RF-32, RF-34. **Depende de:** M5-T135, M5-T070, M5-T086.
   - **Hecho cuando:** En entorno de prueba llegan los dos mensajes diferenciados; entrega no cambia Pendiente a Confirmada.
+  - **Evidencia:** [Acuses de las dos pruebas reales](resultados-tareas/m5-t130-t136.md).
 
 - [ ] **M5-T137 — Verificar acción real de confirmación** (25 min).
   - **RF:** RF-33–RF-35, RF-61–RF-62. **Depende de:** M5-T136.

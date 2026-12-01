@@ -744,25 +744,6 @@ ALTER TABLE intentos_reserva_publica
   ADD CONSTRAINT fk_irp_cita FOREIGN KEY (negocio_id, cita_id)
     REFERENCES citas(negocio_id, id) ON DELETE RESTRICT;
 
--- 11. NOTIFICACIONES WHATSAPP (bitácora de envíos)
--- -Por qué: es una bitácora de envíos (no solo un campo booleano) porque hay que distinguir el tipo de mensaje 
--- y guardar la respuesta de la API para poder auditar fallos.
--- De dónde: Módulo 5, Notificaciones por WhatsApp: 1. Mensaje de confirmación inmediata al agendar. 
--- 2. Mensaje de recordatorio previo a la cita el tipo enum tiene esos dos valores exactos.
-CREATE TABLE notificaciones_whatsapp (
-  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  negocio_id     INT UNSIGNED NOT NULL,
-  cita_id        INT UNSIGNED NOT NULL,
-  tipo           ENUM('confirmacion','recordatorio') NOT NULL,
-  estado_envio   ENUM('pendiente','enviado','fallido') NOT NULL DEFAULT 'pendiente',
-  respuesta_api  TEXT NULL,
-  enviado_en     TIMESTAMP NULL,
-  creado_en      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_nw_negocio FOREIGN KEY (negocio_id) REFERENCES negocios(id) ON DELETE CASCADE,
-  CONSTRAINT fk_nw_cita    FOREIGN KEY (cita_id)    REFERENCES citas(id)    ON DELETE CASCADE,
-  INDEX idx_nw_negocio (negocio_id)
-) ENGINE=InnoDB;
-
 -- FASE 2, MODULO 1: IDENTIDAD PENDIENTE (M1-T011 a M1-T013).
 -- Estas sentencias reproducen el resultado de la migracion incremental nueva;
 -- RFC y destinatario siguen anulables hasta sustituir el alta historica.
