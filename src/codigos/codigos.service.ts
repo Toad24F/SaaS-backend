@@ -8,7 +8,7 @@ import {
 } from './entities/codigo-acceso.entity';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 import { AltaAdministrador, EstadoAltaAdministrador } from '../altas/entities/alta-administrador.entity';
-import { DerivadorCodigo } from './derivador-codigo';
+import { DerivadorCodigo, normalizarCodigoActivacion } from './derivador-codigo';
 import { transaccionIdentidad } from '../comun/transaccion-identidad';
 
 const DURACION_ACTIVACION_MS = 48 * 60 * 60 * 1000;
@@ -127,13 +127,16 @@ export class CodigosService {
     datos: ConsumirCodigo,
     operacion: (manager: EntityManager, codigo: CodigoAcceso) => Promise<T>,
   ): Promise<T> {
+    const valor = datos.proposito === PropositoCodigoAcceso.ACTIVACION_ADMIN
+      ? normalizarCodigoActivacion(datos.codigo)
+      : datos.codigo;
     //busca el codigo con el hash del codigo que se le pasa, si no lo encuentra lanza un error
     return transaccionIdentidad(dataSource, async (manager) => {
       const repositorio = manager.getRepository(CodigoAcceso);
       const referencia = await repositorio.createQueryBuilder('codigo')
         .addSelect('codigo.codigoHash')
         .where('codigo.codigoHash = :codigoHash', {
-          codigoHash: this.hash(datos.codigo),
+          codigoHash: this.hash(valor),
         })
         .getOne();
       if (!referencia) throw new BadRequestException(MENSAJE_CODIGO_INVALIDO);

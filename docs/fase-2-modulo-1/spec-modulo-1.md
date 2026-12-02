@@ -55,7 +55,7 @@ Los identificadores RF siguientes pertenecen a esta especificación.
 **Por qué:** permitir que el destinatario complete su acceso y que un fallo de entrega pueda resolverse sin duplicar negocios.
 
 - **RF-14.** Cuando se genere un código de activación o recuperación, el sistema deberá enviarlo al correo de su destinatario y restringir su uso al propósito y destinatario previstos.
-- **RF-15.** Cuando se emita o reemita un código inicial, el sistema deberá concederle 48 horas de vigencia e invalidar cualquier código inicial anterior sustituido, sin iniciar la licencia.
+- **RF-15.** Cuando se emita o reemita un código inicial, el sistema deberá concederle 48 horas de vigencia e invalidar cualquier código inicial anterior sustituido, sin iniciar la licencia. El correo presenta el código de activación en cuatro bloques de cuatro caracteres de `A–Z` y `0–9`, como `JK44-DJI9-176D-DH67`. Al activar se aceptan los 16 caracteres juntos o separados por los tres guiones del formato, en mayúsculas o minúsculas y con espacios exteriores opcionales.
 - **RF-16.** Cuando se emita un código de recuperación de administrador autorizado por el superadministrador, el sistema deberá conservar la vigencia de 30 minutos y las demás restricciones compatibles de fase 1.
 - **RF-17.** Si falla el envío del código inicial, el sistema deberá conservar el negocio pendiente sin cuenta de administrador, informar el fallo al superadministrador y permitir reintentos de envío y reemisión.
 - **RF-18.** Cuando se reintente un envío, el sistema deberá respetar el vencimiento y la invalidación del código; un reintento no deberá extender su vigencia ni rehabilitarlo.

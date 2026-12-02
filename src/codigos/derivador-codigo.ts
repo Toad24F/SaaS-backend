@@ -1,5 +1,23 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { createHash, createHmac } from 'node:crypto';
+import { PropositoCodigoAcceso } from './entities/codigo-acceso.entity';
+
+const ESPACIO_ACTIVACION = 36n ** 16n;
+const ESPACIO_HMAC = 1n << 256n;
+const LIMITE_ACTIVACION = ESPACIO_HMAC - ESPACIO_HMAC % ESPACIO_ACTIVACION;
+const FORMATO_COMPACTO = /^[A-Za-z0-9]{16}$/;
+const FORMATO_AGRUPADO = /^(?:[A-Za-z0-9]{4}-){3}[A-Za-z0-9]{4}$/;
+
+function agruparCodigoActivacion(codigo: string): string {
+  return codigo.match(/.{4}/g)!.join('-');
+}
+
+export function normalizarCodigoActivacion(codigo: string): string {
+  const entrada = codigo.trim();
+  if (FORMATO_COMPACTO.test(entrada)) return agruparCodigoActivacion(entrada.toUpperCase());
+  if (FORMATO_AGRUPADO.test(entrada)) return entrada.toUpperCase();
+  return codigo;
+}
 
 export interface DatosDerivacion {
   emisionId: string;
@@ -57,7 +75,19 @@ export class DerivadorCodigo {
       datos.destinatarioTipo, datos.destinatarioId, datos.destinatarioVersion,
       datos.correo.trim().toLowerCase(), datos.nonce,
     ]);
-    return createHmac('sha256', clave).update(contexto).digest('base64url');// Devuelve el código derivado en formato base64url, que es seguro para URLs y correos electrónicos.
+    let digest = createHmac('sha256', clave).update(contexto).digest();
+    if (datos.proposito !== PropositoCodigoAcceso.ACTIVACION_ADMIN) {
+      return digest.toString('base64url');
+    }
+
+    // Descarta el tramo sobrante de SHA-256 para que el módulo no sesgue el código.
+    let valor = BigInt(`0x${digest.toString('hex')}`);
+    while (valor >= LIMITE_ACTIVACION) {
+      digest = createHmac('sha256', clave).update(digest).digest();
+      valor = BigInt(`0x${digest.toString('hex')}`);
+    }
+    const compacto = (valor % ESPACIO_ACTIVACION).toString(36).toUpperCase().padStart(16, '0');
+    return agruparCodigoActivacion(compacto);
   }
 
   hash(codigo: string): string {

@@ -61,10 +61,10 @@ describe('M1-T133: recorrido funcional conjunto sin citas', () => {
         expect((await procesador.procesarUno())?.estado).toBe('enviado');
         expect(correo.intentos).toHaveLength(1);
         expect(correo.intentos[0].destinatario).toBe('admin-t133@example.test');
-        const codigo = correo.intentos[0].texto.match(/es: ([^\n]+)/)?.[1];
-        expect(codigo).toBeTruthy();
+        const codigo = correo.intentos[0].texto.split('\n')[0].replace('Tu código de activación es: ', '');
+        expect(codigo).toMatch(/^(?:[A-Z0-9]{4}-){3}[A-Z0-9]{4}$/);
         reloj.avanzar(60_000);
-        await request(http).post('/auth/activar-administrador').send({ codigo,
+        await request(http).post('/auth/activar-administrador').send({ codigo: codigo.replaceAll('-', '').toLowerCase(),
           correo: 'admin-t133@example.test',
           nombre: 'Administradora', password: PASSWORD }).expect(200);
         const adminToken = (await request(http).post('/auth/login').send({

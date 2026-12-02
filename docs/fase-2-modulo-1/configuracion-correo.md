@@ -16,6 +16,8 @@ La plantilla [`.env.example`](../../.env.example) contiene solo marcadores. Conf
 
 El arranque productivo verifica que estén presentes la versión HMAC activa, una clave distinta de `JWT_SECRET`, el remitente y los datos SMTP requeridos. Los errores nombran la variable, nunca su valor. No registrar estas claves, contraseñas, códigos derivados ni cuerpos de correo.
 
+La bandeja reconstruye cada código de activación con la versión de clave y los metadatos de su emisión. El correo lo muestra como `JK44-DJI9-176D-DH67`. La base guarda el hash de la forma agrupada en mayúsculas y los metadatos necesarios para reconstruirla. Los códigos de recuperación se entregan en base64url.
+
 ## Rotación
 
 1. Agregar una versión nueva a `CODIGOS_HMAC_CLAVES` y conservar las anteriores. Cambiar `CODIGOS_HMAC_VERSION_ACTUAL` a la nueva versión en la misma publicación.

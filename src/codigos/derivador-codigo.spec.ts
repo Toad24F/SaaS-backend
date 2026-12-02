@@ -8,6 +8,12 @@ describe('M1-T022: derivación reproducible y claves versionadas', () => {
     destinatarioId: 7, destinatarioVersion: 1, correo: 'admin@example.test', claveVersion: 1,
   } as const;
 
+  it('deriva 16 caracteres de activación sin cambiar el valor base64url de recuperación', () => {
+    expect(derivador.derivar(base)).toBe('EJYI-EK1M-K2C6-8EY1');
+    expect(derivador.derivar({ ...base, proposito: 'recuperacion' }))
+      .toBe('nEj1rmK5gm_KD5fZ3_GP9k62H4dEgc418kGS76n5H3M');
+  });
+
   it('reproduce la misma emisión y cambia con nonce, propósito o destinatario', () => {
     // La clave permanece fuera de la BD; el nonce y los identificadores sí se guardan.
     const codigo = derivador.derivar(base);

@@ -71,6 +71,7 @@ describe('M1-T021–T024: invitación, emisión, reemplazo y consumo', () => {
         emisorUsuarioId: datos.actorId, proposito: PropositoCodigoAcceso.ACTIVACION_ADMIN,
         ahora,
       }));
+      expect(emitido.codigo).toMatch(/^(?:[A-Z0-9]{4}-){3}[A-Z0-9]{4}$/);
       expect(emitido.expiraEn).toEqual(new Date('2026-09-29T18:00:00.000Z'));
       await expect(db.transaction((manager) => servicio.emitir(manager, {
         negocioId: datos.negocioId, altaAdministradorId: datos.altaId,
@@ -101,20 +102,27 @@ describe('M1-T021–T024: invitación, emisión, reemplazo y consumo', () => {
         negocioId: datos.negocioId, altaAdministradorId: datos.altaId,
         emisorUsuarioId: datos.actorId, proposito: PropositoCodigoAcceso.ACTIVACION_ADMIN, ahora,
       }));
+      expect(segundo.codigo).toMatch(/^(?:[A-Z0-9]{4}-){3}[A-Z0-9]{4}$/);
       const consumir = (codigo: string, correo: string, operacion = async () => undefined) =>
         servicio.consumir(db, { codigo, correo,
           proposito: PropositoCodigoAcceso.ACTIVACION_ADMIN, ahora }, operacion);
       await expect(consumir(primero.codigo, 'admin@example.test')).rejects.toThrow();
       await expect(consumir(segundo.codigo, 'otro@example.test')).rejects.toThrow();
+      const compacto = segundo.codigo.replaceAll('-', '').toLowerCase();
+      const malAgrupado = `${compacto.slice(0, 3)}-${compacto.slice(3)}`;
+      await expect(consumir(malAgrupado, 'admin@example.test')).rejects.toThrow('Código inválido');
+      await expect(servicio.consumir(db, { codigo: compacto, correo: 'admin@example.test',
+        proposito: PropositoCodigoAcceso.ACTIVACION_ADMIN, ahora: segundo.expiraEn },
+      async () => undefined)).rejects.toThrow('Código inválido');
       await expect(servicio.consumir(db, { codigo: segundo.codigo,
         correo: 'admin@example.test', proposito: PropositoCodigoAcceso.RECUPERACION, ahora },
       async () => undefined)).rejects.toThrow();
-      await expect(consumir(segundo.codigo, 'admin@example.test', async () => {
+      await expect(consumir(segundo.codigo.toLowerCase(), 'admin@example.test', async () => {
         throw new Error('fallo controlado');
       })).rejects.toThrow('fallo controlado');
       expect((await db.query('SELECT consumido_en FROM codigos_acceso WHERE invalidado_en IS NULL'))[0]
         .consumido_en).toBeNull();
-      await consumir(segundo.codigo, ' ADMIN@EXAMPLE.TEST ');
+      await consumir(` ${compacto} `, ' ADMIN@EXAMPLE.TEST ');
       await expect(consumir(segundo.codigo, 'admin@example.test')).rejects.toThrow();
       const fila = (await db.query('SELECT codigo_hash, nonce, emision_id, clave_version FROM codigos_acceso WHERE invalidado_en IS NULL'))[0];
       expect(fila.codigo_hash).toBe(createHash('sha256').update(segundo.codigo).digest('hex'));
