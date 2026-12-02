@@ -18,7 +18,8 @@ export async function conNavegadorOperativo(rol: Rol, ejecutar: (f: NavegadorOpe
   process.env.CITAS_MANUALES_HMAC_SECRET = 'secreto-exclusivo-browser-m4-104-109';
   try {
     await conAgendaHttp(async f => {
-      const manual = await prepararManual(f, rol === Rol.PROFESIONAL ? Rol.ADMIN_NEGOCIO : rol);
+      // Profesional y Superadmin comparten las semillas de agenda del negocio piloto.
+      const manual = await prepararManual(f, rol === Rol.RECEPCIONISTA ? rol : Rol.ADMIN_NEGOCIO);
       if (rol === Rol.PROFESIONAL) {
         // Tres citas visibles por fecha: propia, otro Profesional y otro negocio.
         // El navegador debe recibir exclusivamente la primera desde la API.
@@ -46,16 +47,24 @@ export async function conNavegadorOperativo(rol: Rol, ejecutar: (f: NavegadorOpe
         browser = await chromium.launch({ channel: 'msedge', headless: true });
         const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
         const page: Page = await context.newPage();
-        page.setDefaultTimeout(7000);
+        page.setDefaultTimeout(15_000);
         const errores: string[] = []; page.on('pageerror', error => errores.push(error.message));
-        const actor = f.actor(rol);
+        const actor = rol === Rol.SUPERADMIN ? f.superadmin : f.actor(rol);
         const token = f.token(actor.id);
         await page.addInitScript(token => { sessionStorage.setItem('cita-session', token); }, token);
         // Solo se fija Date del navegador; el backend sigue usando su reloj inyectado independiente.
         await page.clock.setFixedTime(new Date('2026-11-09T12:00:00Z'));
-        await page.goto(`${url}/admin/agenda`);
-        try { await ver(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible(); }
-        catch { throw new Error(`Agenda no inició: ${page.url()} ${errores.join(' | ')} ${(await page.locator('body').innerText()).slice(0, 1500)}`); }
+        const entrada = rol === Rol.SUPERADMIN ? `/admin/negocio/${f.negocios[0].id}` : '/admin/agenda';
+        await page.goto(url + entrada);
+        const pantalla = rol === Rol.SUPERADMIN
+          ? page.getByRole('tab', { name: 'General', exact: true })
+          : page.getByRole('heading', { name: 'Agenda', exact: true });
+        // El primer acceso compila dependencias de Vite y restaura la sesión antes de mostrar la pantalla.
+        try { await ver(pantalla.first()).toBeVisible({ timeout: 15_000 }); }
+        catch (error) {
+          throw new Error(`Pantalla no inició: ${page.url()} ${errores.join(' | ')} ${(await page.locator('body').innerText()).slice(0, 1500)}`,
+            { cause: error });
+        }
         await ejecutar({ ...f, page, ver, url, errores, manual, rol });
       } finally {
         try { if (browser) await browser.close(); }
@@ -84,7 +93,9 @@ export async function completarManual(f: NavegadorOperativo, nuevo: boolean) {
   const dialog = page.getByRole('dialog');
   for (const campo of ['servicioId', 'sucursalId', 'personalId'] as const) {
     const control = dialog.locator(`[name="${campo}"]`);
-    if (rol === Rol.RECEPCIONISTA) await control.fill(String(s[campo]));
+    // El perfil del Profesional es un campo fijo, no un selector que se pueda elegir.
+    if (rol === Rol.PROFESIONAL && campo === 'personalId') await f.ver(control).toHaveValue(String(s[campo]));
+    else if (rol === Rol.RECEPCIONISTA) await control.fill(String(s[campo]));
     else await control.selectOption(String(s[campo]));
   }
   await dialog.getByLabel('Fecha', { exact: true }).fill(s.fechaLocal);

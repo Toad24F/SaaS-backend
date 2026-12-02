@@ -667,25 +667,30 @@ Evidencia del lote [M5-T115–M5-T118](resultados-tareas/m5-t115-t118.md).
   - **Hecho cuando:** En entorno de prueba llegan los dos mensajes diferenciados; entrega no cambia Pendiente a Confirmada.
   - **Evidencia:** [Acuses de las dos pruebas reales](resultados-tareas/m5-t130-t136.md).
 
-- [ ] **M5-T137 — Verificar acción real de confirmación** (25 min).
+- [x] **M5-T137 — Verificar acción real de confirmación** (25 min).
   - **RF:** RF-33–RF-35, RF-61–RF-62. **Depende de:** M5-T136.
   - **Hecho cuando:** El botón confirma una sola cita correcta y la repetición no añade otra transición.
+  - **Evidencia:** [Confirmación real y repetición controlada](resultados-tareas/m5-t137-t141.md).
 
-- [ ] **M5-T138 — Verificar recordatorio real programado** (25 min).
+- [x] **M5-T138 — Verificar recordatorio real programado** (25 min).
   - **RF:** RF-47–RF-48. **Depende de:** M5-T137, M5-T095.
   - **Hecho cuando:** Una cita de prueba elegible recibe un único recordatorio y no responder conserva Confirmada.
+  - **Evidencia:** [Entrega del recordatorio real](resultados-tareas/m5-t137-t141.md).
 
-- [ ] **M5-T139 — Verificar recorrido del Profesional** (25 min).
+- [x] **M5-T139 — Verificar recorrido del Profesional** (25 min).
   - **RF:** RF-01–RF-07, RF-61. **Depende de:** M5-T034, M5-T033, M5-T093, M5-T128.
   - **Hecho cuando:** En navegador crea, mueve, cancela y reactiva propias y no logra acceder a citas ajenas.
+  - **Evidencia:** [Recorrido conectado y aislamiento](resultados-tareas/m5-t137-t141.md).
 
-- [ ] **M5-T140 — Verificar listados con teclado y móvil** (25 min).
+- [x] **M5-T140 — Verificar listados con teclado y móvil** (25 min).
   - **RF:** RF-08–RF-14. **Depende de:** M5-T038, M5-T043.
   - **Hecho cuando:** Filtros/páginas de correos y bloqueos funcionan en tamaños objetivo con vacío/error distinguibles.
+  - **Evidencia:** [Listados conectados a 390 y 1366 px](resultados-tareas/m5-t137-t141.md).
 
-- [ ] **M5-T141 — Documentar contingencia y habilitación por negocio** (20 min).
+- [x] **M5-T141 — Documentar contingencia y habilitación por negocio** (20 min).
   - **RF:** RF-36–RF-38, RF-44, RF-59, RF-62. **Depende de:** M5-T131, M5-T133.
   - **Hecho cuando:** El procedimiento permite detener envíos/cancelador conservando consultas e intentos, sin rollback destructivo.
+  - **Evidencia:** [Procedimiento de contingencia](resultados-tareas/m5-t141-contingencia.md) · [Verificación](resultados-tareas/m5-t137-t141.md).
 
 ## 14. Verificación final y cierre documental
 
