@@ -694,45 +694,55 @@ Evidencia del lote [M5-T115–M5-T118](resultados-tareas/m5-t115-t118.md).
 
 ## 14. Verificación final y cierre documental
 
-- [ ] **M5-T142 — Ejecutar build de backend** (15 min).
+- [x] **M5-T142 — Ejecutar build de backend** (15 min).
   - **RF:** RF-01–RF-62. **Depende de:** M5-T133, M5-T134, M5-T131.
   - **Hecho cuando:** npm run build finaliza sin errores y queda registrada revisión y salida.
+  - **Evidencia:** [Verificación final](resultados-tareas/m5-t142-t151.md).
 
-- [ ] **M5-T143 — Ejecutar lint de backend** (15 min).
+- [x] **M5-T143 — Ejecutar lint de backend** (15 min).
   - **RF:** RF-01–RF-62. **Depende de:** M5-T142.
   - **Hecho cuando:** npm run lint finaliza sin errores sobre el alcance final y se adjunta resultado.
+  - **Evidencia:** [Verificación final](resultados-tareas/m5-t142-t151.md).
 
-- [ ] **M5-T144 — Ejecutar suite unitaria backend** (25 min).
+- [x] **M5-T144 — Ejecutar suite unitaria backend** (25 min).
   - **RF:** RF-01–RF-62. **Depende de:** M5-T143.
   - **Hecho cuando:** npm test -- --runInBand finaliza; resultado y pruebas omitidas quedan registrados.
+  - **Evidencia:** [Verificación final](resultados-tareas/m5-t142-t151.md).
 
-- [ ] **M5-T145 — Ejecutar suite de integración backend** (25 min).
+- [x] **M5-T145 — Ejecutar suite de integración backend** (25 min).
   - **RF:** RF-01–RF-62. **Depende de:** M5-T144.
   - **Hecho cuando:** La suite de integración finaliza en base test y deja evidencia de resultados reales.
+  - **Evidencia:** [Corrida serial, corrección y repetición completa](resultados-tareas/m5-t142-t151.md).
 
-- [ ] **M5-T146 — Ejecutar suite HTTP/e2e backend** (25 min).
+- [x] **M5-T146 — Ejecutar suite HTTP/e2e backend** (25 min).
   - **RF:** RF-01–RF-62. **Depende de:** M5-T145.
   - **Hecho cuando:** La suite HTTP/e2e finaliza y acredita rechazos, recuperaciones y aislamiento.
+  - **Evidencia:** [Suite HTTP completa](resultados-tareas/m5-t142-t151.md).
 
-- [ ] **M5-T147 — Ejecutar build y tests Node frontend** (25 min).
+- [x] **M5-T147 — Ejecutar build y tests Node frontend** (25 min).
   - **RF:** RF-01–RF-03, RF-08–RF-14, RF-20–RF-30, RF-38, RF-43, RF-49–RF-58. **Depende de:** M5-T124, M5-T053, M5-T029, M5-T140.
   - **Hecho cuando:** Build y npm test finalizan; se registran resultados sin afirmar lint inexistente.
+  - **Evidencia:** [Verificación final](resultados-tareas/m5-t142-t151.md).
 
-- [ ] **M5-T148 — Ejecutar Playwright del módulo** (25 min).
+- [x] **M5-T148 — Ejecutar Playwright del módulo** (25 min).
   - **RF:** RF-01–RF-62. **Depende de:** M5-T147, M5-T139, M5-T121.
   - **Hecho cuando:** Las suites pertinentes pasan en modo conectado y las diferencias de demo quedan explícitas.
+  - **Evidencia:** [Recorridos de Playwright y alcance de demo](resultados-tareas/m5-t142-t151.md).
 
-- [ ] **M5-T149 — Verificar evidencia de regresión compartida** (20 min).
+- [x] **M5-T149 — Verificar evidencia de regresión compartida** (20 min).
   - **RF:** RF-04, RF-07, RF-13, RF-23, RF-45, RF-59, RF-62. **Depende de:** M5-T146, M5-T148.
   - **Hecho cuando:** Se identifican casos ejecutados de licencias, cupo, apartados, separación y recuperación; cualquier hueco queda pendiente.
+  - **Evidencia:** [Regresión compartida](resultados-tareas/m5-t142-t151.md#t149--regresión-compartida).
 
-- [ ] **M5-T150 — Completar matriz RF y criterios de spec** (25 min).
+- [x] **M5-T150 — Completar matriz RF y criterios de spec** (25 min).
   - **RF:** RF-01–RF-62. **Depende de:** M5-T149, M5-T138, M5-T137, M5-T141, M5-T002, M5-T023, M5-T064, M5-T073, M5-T097, M5-T099, M5-T100, M5-T102, M5-T114.
   - **Hecho cuando:** Cada RF y criterio tiene caso, comando, resultado y evidencia; ningún test saltado cuenta como aprobado.
+  - **Evidencia:** [Matriz de los 62 RF y 15 criterios](resultados-tareas/matriz-final-t150.md).
 
-- [ ] **M5-T151 — Registrar revisión de cierre del módulo** (20 min).
+- [x] **M5-T151 — Registrar revisión de cierre del módulo** (20 min).
   - **RF:** RF-01–RF-62. **Depende de:** M5-T150.
   - **Hecho cuando:** La revisión registra todos los criterios cumplidos o pendientes explícitos; solo declara cierre si ninguno falta.
+  - **Evidencia:** [Revisión y alcance del cierre técnico](resultados-tareas/m5-t142-t151.md#t151--revisión).
 
 ## Comandos de referencia y alcance del cierre
 

@@ -89,6 +89,7 @@ describe('M5-T009–T013: persistencia y resolución de fichas', () => {
   });
 
   it('crea o reutiliza por identidad, incluso con datos heredados; ignora fichas absorbidas', async () => {
+    // Ejecutar el caso heredado antes de la restricción de teléfonos internacionales.
     await conBaseMigrada(async (db, segunda) => {
       await db.query('ALTER TABLE clientes DROP INDEX uq_clientes_identidad_activa');
       const { negocios: [a, b] } = await crearDatosModulo5(db, new RelojPrueba(ahora));
@@ -120,7 +121,7 @@ describe('M5-T009–T013: persistencia y resolución de fichas', () => {
       await db.getRepository(Cliente).update(id, { nombreCompleto: '  Emilia  ' });
       expect((await resolverEn(a.id, { ...contacto, nombreCompleto: 'EMILIA' })).ficha.id).toBe(id);
       expect((await resolverEn(a.id)).creada).toBe(true);
-    }, 'citas_m5_test');
+    }, 'citas_m5_test', 'RetiradaFolioCitas1760000068000');
   });
 
   it('exige una transacción del llamador y su alta revierte con ella', async () => {

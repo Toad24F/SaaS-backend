@@ -2,6 +2,8 @@
 
 Las filas siguen el orden de la [especificación](../spec.md) y relacionan las [tareas](../tareas.md) con los grupos de pruebas del [plan, sección 7](../plan.md#7-estrategia-de-tests-y-matriz-de-cobertura). En cada ejecución futura se anotarán caso concreto, comando, resultado y enlace a la evidencia de la revisión. Los 62 RF y 15 criterios comienzan pendientes de aceptación funcional.
 
+La [matriz final de T150](matriz-final-t150.md) reúne los resultados ejecutados. Esta página conserva la planificación de T002.
+
 ## Requisitos funcionales
 
 | RF | Tareas previstas | Grupo y comprobación prevista | Estado |
