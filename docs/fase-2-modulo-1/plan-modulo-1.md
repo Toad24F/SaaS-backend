@@ -152,7 +152,7 @@ Este contrato guía las próximas implementaciones; las operaciones históricas 
 
 1. Validar superadmin, normalizar correo y reservarlo de manera única.
 2. Confirmar en una transacción negocio, licencia pendiente, alta de administrador, código, envío pendiente y auditoría. No crear usuario administrador ni anunciar correo entregado.
-3. La activación recibe correo, código, nombre y contraseña; revalida reserva, destinatario, propósito, vigencia, consumo y permiso de la licencia bajo bloqueo.
+3. La activación recibe correo, código, nombre y contraseña; revalida reserva, destinatario, propósito, vigencia, consumo y permiso de la licencia bajo bloqueo. Para las invitaciones, la emisión y el procesador de correo derivan los mismos 16 caracteres base 36 del HMAC-SHA256 y los agrupan de cuatro en cuatro. El consumo normaliza a la forma agrupada en mayúsculas antes de consultar el hash. Recuperación conserva el valor base64url y su comparación exacta.
 4. Crear cuenta completa, transferir reserva a esa cuenta, consumir código y activar negocio/licencia dentro de la misma transacción.
 5. Corrección de correo, reemisión y activación compiten por el mismo recurso. Si gana la activación, no se permite corregir el destinatario pendiente; si gana el reemplazo, el código anterior se rechaza.
 6. Integrar la reserva de correo en altas de profesionales y recepcionistas: una carrera contra una invitación pendiente acepta un solo titular.
@@ -260,7 +260,7 @@ E3 y E6 pueden desarrollarse una vez estén disponibles sus dependencias de E1/E
 | T01 — Seguridad | Dos negocios; IDs cruzados en ruta y cuerpo; manipular rol, profesional y sucursal; accesos de los cuatro roles; sesiones revocadas y restricciones actuales. | RF-01–RF-05, RF-35–RF-36 |
 | T02 — Alta y activación | RFC repetido permitido; negocio pendiente sin usuario; contraseña válida; correo normalizado duplicado entre invitación y cuenta; activación válida y errores sin registros parciales. | RF-06–RF-13 |
 | T03 — Carreras de identidad | Doble activación, reemisión frente a consumo, corrección de correo frente a activación y altas de usuarios frente a reserva pendiente; aceptar un titular y auditar una transición real. | RF-09–RF-13 |
-| T04 — Códigos y entrega | 48 horas/30 minutos; expiración exacta, propósito y destinatario incorrectos; reintentos tras reinicio; código obsoleto no enviado/aceptado; fallos de transporte y ausencia de secretos persistidos o expuestos. | RF-14–RF-19 |
+| T04 — Códigos y entrega | 48 horas/30 minutos; expiración exacta, propósito y destinatario incorrectos; formato de activación en el correo y consumo con guiones o compacto, sensible a la posición de los separadores e indiferente a mayúsculas; reintentos tras reinicio; código obsoleto no enviado/aceptado; fallos de transporte y ausencia de secretos persistidos o expuestos. | RF-14–RF-19 |
 | T05 — Cupo y sucursales | Cupo inicial 1; datos obligatorios y opcionales; conteo solo de activas; dos altas para un único cupo; reducción cruzada con alta; reactivación sin cupo o con horarios conflictivos. | RF-20–RF-26 |
 | T06 — Catálogo | Costo cero válido, negativo inválido, duración entera positiva; costo y duración comunes; servicio desactivado no ofrecido aunque siga seleccionado. | RF-27–RF-28, RF-34 |
 | T07 — Cuenta y asignaciones | Alta completa sin código, correo único, varias sucursales propias, rechazo de asignación ajena, desactivación con sesión abierta y nuevo login tras reactivar. | RF-29–RF-31, RF-35–RF-36 |

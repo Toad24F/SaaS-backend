@@ -22,6 +22,9 @@ describe('M1-T126–T127 instalación y SQL de licencias', () => {
           WHERE TABLE_SCHEMA=? AND TABLE_TYPE='BASE TABLE'`, [migradaNombre]);
         const nombres = (tablas as { nombre: string }[]).map((fila) => fila.nombre)
           .filter((tabla) => !['migrations', 'typeorm_metadata'].includes(tabla)).sort();
+        const [tablasSql] = await conexion.query(`SELECT TABLE_NAME nombre FROM information_schema.TABLES
+          WHERE TABLE_SCHEMA=? AND TABLE_TYPE='BASE TABLE'`, [nombre]);
+        expect((tablasSql as { nombre: string }[]).map((fila) => fila.nombre).sort()).toEqual(nombres);
         expect(nombres).toContain('licencias');
         // La instalación SQL autónoma debe incluir la relación nueva además de las históricas.
         expect(nombres).toContain('personal_servicios_sucursales');
@@ -46,7 +49,12 @@ describe('M1-T126–T127 instalación y SQL de licencias', () => {
           'bloqueos_temporales', 'sesiones_reserva_publica',
           'operaciones_apartado', 'intentos_reserva_publica',
           // M4 agrega tablas y amplía auditoría: también se contrasta su DDL canónico.
-          'intentos_cita_manual', 'eventos_cita', 'eventos_auditoria']) {
+          'intentos_cita_manual', 'eventos_cita', 'eventos_auditoria',
+          // M5 comprueba también identidad compuesta y límites del raster persistido.
+          'uniones_cliente', 'recursos_portal', 'personalizacion_portal',
+          // M5-T132 comprueba también la bandeja, la FK del botón y los cortes.
+          'configuracion_automatizaciones', 'condiciones_confirmacion_cita', 'canales_whatsapp',
+          'envios_whatsapp', 'eventos_whatsapp', 'acciones_confirmacion', 'cortes_reporte', 'filas_corte_reporte']) {
           expect(nombres).toContain(tabla);
           const fechas = `SELECT COLUMN_NAME columna,
             DATETIME_PRECISION precisionTemporal FROM information_schema.COLUMNS
@@ -85,12 +93,16 @@ describe('M1-T126–T127 instalación y SQL de licencias', () => {
         }
         // Compara también la protección inmutable del historial en las dos instalaciones.
         const triggers = `SELECT TRIGGER_NAME nombre,ACTION_TIMING momento,
-          EVENT_MANIPULATION evento,ACTION_STATEMENT sentencia
-          FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=? AND EVENT_OBJECT_TABLE='eventos_cita'
+          EVENT_MANIPULATION evento,EVENT_OBJECT_TABLE tabla,ACTION_STATEMENT sentencia
+          FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=?
           ORDER BY TRIGGER_NAME`;
         const [triggersMigrados] = await conexion.query(triggers, [migradaNombre]);
         const [triggersSql] = await conexion.query(triggers, [nombre]);
-        expect(triggersSql).toEqual(triggersMigrados);
+        // El estilo de indentación y CRLF del SQL autónomo no cambian el cuerpo del trigger.
+        const normalizar = (filas: unknown) => (filas as { sentencia: string }[]).map((fila) => ({
+          ...fila, sentencia: fila.sentencia.split(/\r?\n/).map((linea) => linea.trim()).join('\n'),
+        }));
+        expect(normalizar(triggersSql)).toEqual(normalizar(triggersMigrados));
         expect(migrada.options).toMatchObject({ synchronize: false, migrationsRun: false });
         const antes = await migrada.query('SELECT COUNT(*) total FROM migrations');
         // El número crece por módulo; lo esencial es que todo esté aplicado una sola vez.

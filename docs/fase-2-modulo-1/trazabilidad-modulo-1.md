@@ -26,7 +26,7 @@ Fecha: 2026-10-05. Esta matriz vincula la [especificación](spec-modulo-1.md) co
 | RF-12 | [Corrección de destinatario][inv] y [ruta HTTP][id-http] | Pasa: invalida código y envío anteriores, reserva el nuevo correo. |
 | RF-13 | [Correo ocupado o reservado][alta-rollback] y [reserva concurrente][res-cor] | Pasa: conflicto sin cambio parcial. |
 | RF-14 | [Procesador con destinatario y propósito][pro-cor] y [recorrido con correo falso][rec133] | Pasa: entrega controlada y uso restringido. |
-| RF-15 | [Reemisión y 48 horas][inv] y [código sustituido][cod-f2] | Pasa: anterior invalidado, licencia aún no iniciada. |
+| RF-15 | [Reemisión y 48 horas][inv], [código sustituido][cod-f2] y [formato de activación](resultados-tareas/formato-codigo-activacion.md) | Pasa: anterior invalidado, licencia aún no iniciada y código de 16 caracteres verificado desde el correo hasta la activación. |
 | RF-16 | [Recuperación de 30 minutos][rec-cor] y [HTTP de credenciales][cred-http] | Pasa: conserva restricciones de destinatario y propósito. |
 | RF-17 | [Rechazo/timeout y reintento][alta-rollback] y [consulta HTTP de envíos][env-http] | Pasa: negocio pendiente, sin cuenta; fallo visible al superadmin. |
 | RF-18 | [Reintento de código vencido/invalidado][pro-cor] y [encolado en frontera][enc-cor] | Pasa: no extiende ni revive vigencia. |

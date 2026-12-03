@@ -1,6 +1,15 @@
 import { EjecucionPeriodicaService } from './ejecucion-periodica.service';
 
 describe('M1-T121–T122 ejecutor al arrancar y en cada ciclo', () => {
+  it('M5-T131 detiene el arranque con un error sin parámetros de persistencia', async () => {
+    const fallo = { conciliar: jest.fn(async () => { throw new Error('notas, token y SQL privado'); }) };
+    const ciclo = new EjecucionPeriodicaService(fallo as never, {} as never, {} as never,
+      { ahora: () => new Date('2026-12-01T18:00:00Z') }, true);
+    await expect(ciclo.onApplicationBootstrap()).rejects.toMatchObject({
+      message: 'Ciclo inicial de operación no disponible.',
+    });
+  });
+
   it('concilia, detecta y drena pendientes; el reinicio vuelve a ejecutar', async () => {
     const orden: string[] = [];
     const conciliador = { conciliar: jest.fn(async () => { orden.push('conciliar'); return 1; }) };

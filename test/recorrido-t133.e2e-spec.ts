@@ -61,10 +61,10 @@ describe('M1-T133: recorrido funcional conjunto sin citas', () => {
         expect((await procesador.procesarUno())?.estado).toBe('enviado');
         expect(correo.intentos).toHaveLength(1);
         expect(correo.intentos[0].destinatario).toBe('admin-t133@example.test');
-        const codigo = correo.intentos[0].texto.match(/es: ([^\n]+)/)?.[1];
-        expect(codigo).toBeTruthy();
+        const codigo = correo.intentos[0].texto.split('\n')[0].replace('Tu código de activación es: ', '');
+        expect(codigo).toMatch(/^(?:[A-Z0-9]{4}-){3}[A-Z0-9]{4}$/);
         reloj.avanzar(60_000);
-        await request(http).post('/auth/activar-administrador').send({ codigo,
+        await request(http).post('/auth/activar-administrador').send({ codigo: codigo.replaceAll('-', '').toLowerCase(),
           correo: 'admin-t133@example.test',
           nombre: 'Administradora', password: PASSWORD }).expect(200);
         const adminToken = (await request(http).post('/auth/login').send({
@@ -146,8 +146,8 @@ describe('M1-T133: recorrido funcional conjunto sin citas', () => {
         expect((await request(http).get(`${ruta}/horario`)
           .auth(profVigente, { type: 'bearer' }).expect(200)).body).toEqual(semana);
         expect((await oferta()).map((item) => item.id)).toEqual([servicio.id]);
-        expect((await request(http).get('/bloqueos')
-          .auth(profVigente, { type: 'bearer' }).expect(200)).body)
+        expect((await request(http).get('/bloqueos').query({ vigencia: 'todos' })
+          .auth(profVigente, { type: 'bearer' }).expect(200)).body.bloqueos)
           .toEqual([expect.objectContaining({ id: bloqueo.id })]);
         // Fase 3 instala la fuente de ocupación, pero este recorrido no crea citas.
         expect(await db.query("SHOW TABLES LIKE 'citas'")).toHaveLength(1);

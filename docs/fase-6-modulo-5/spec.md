@@ -74,17 +74,17 @@ Estas convenciones forman parte de la propuesta; no se presentan como respuestas
 
 **Por qué:** identificar cada negocio sin perjudicar la lectura, la reserva ni el aislamiento de recursos.
 
-- **RF-26.** Cuando el Administrador personalice su portal, el sistema deberá permitirle configurar el logo y los colores del negocio, previsualizar el resultado y guardar o descartar los cambios.
+- **RF-26.** Cuando el Administrador personalice su portal, el sistema deberá permitirle configurar el logo y el color de acento, previsualizar el resultado y guardar o descartar los cambios. El fondo y el texto provienen del tema claro u oscuro.
 - **RF-27.** Cuando el Administrador solicite restaurar los valores predeterminados, el sistema deberá permitir previsualizarlos y aplicarlos únicamente a su negocio.
 - **RF-28.** Si una imagen no es válida, contiene contenido ejecutable o no puede utilizarse como logo, el sistema deberá rechazarla con un mensaje comprensible y conservar el logo anterior.
-- **RF-29.** Si los colores elegidos impiden la lectura del contenido o la identificación de controles y estados, el sistema deberá impedir su publicación e indicar las combinaciones que requieren corrección.
+- **RF-29.** El servidor deberá rechazar acentos que no sean hexadecimales opacos. La vista previa y el portal deberán ajustar el tono del acento para enlaces, bordes y foco si hace falta contraste en el tema activo. Las etiquetas de botones deben contrastar con su relleno y los estados semánticos conservan sus colores.
 - **RF-30.** Mientras se almacenen, consulten o sustituyan recursos de personalización, el sistema deberá mantenerlos separados por negocio y preservar el uso del portal en móvil y mediante teclado.
 
 ### E. WhatsApp y confirmación
 
 **Por qué:** comunicar el resultado real de la reserva y distinguir una acción del cliente de una simple entrega de mensaje.
 
-- **RF-31.** Cuando se registre correctamente una cita, el sistema deberá iniciar el envío de un mensaje de WhatsApp con su resumen, identificando la reserva pública como Pendiente y la cita manual como Confirmada.
+- **RF-31.** Cuando se registre correctamente una cita, el sistema deberá iniciar el envío de un mensaje de WhatsApp con su resumen, identificando la reserva pública como Pendiente y la cita manual como Confirmada. El mensaje de cita Confirmada deberá mostrar el enlace de Google Maps de la sucursal después de la fecha y hora. Si la sucursal carece de un enlace configurado, se usará una búsqueda en Google Maps por su dirección.
 - **RF-32.** Cuando el mensaje corresponda a una reserva Pendiente, el sistema deberá ofrecer una acción de confirmación vinculada exclusivamente a esa cita e informar su vencimiento exacto y las consecuencias de no confirmar.
 - **RF-33.** Cuando el cliente ejecute una confirmación válida antes del vencimiento, el sistema deberá dejar la cita Confirmada y conservar evidencia del momento y origen de la confirmación.
 - **RF-34.** Si se recibe una notificación de mensaje enviado, entregado o leído, el sistema deberá actualizar el estado de comunicación sin tratarla como confirmación de asistencia.
@@ -102,7 +102,7 @@ Estas convenciones forman parte de la propuesta; no se presentan como respuestas
 - **RF-41.** Cuando se registre una reserva con hasta seis horas hasta su inicio, el sistema deberá clasificarla como próxima y asignar 15 minutos para confirmar únicamente si ese plazo termina antes del inicio.
 - **RF-42.** Si los 15 minutos no terminan antes del inicio, el sistema deberá mantener la cita bajo seguimiento manual, sin cancelación automática por ese plazo.
 - **RF-43.** Cuando se asigne un plazo, el sistema deberá conservar la categoría, condiciones y vencimiento aplicados a la cita y mostrarlos al cliente en la zona horaria de la sucursal; un cambio posterior de configuración no deberá modificarlos.
-- **RF-44.** Cuando se alcance el vencimiento de una cita que continúe Pendiente y cumpla las condiciones de cancelación automática, el sistema deberá cancelarla, registrar el motivo «Falta de confirmación dentro del plazo» y liberar únicamente su ocupación.
+- **RF-44.** Cuando se alcance el vencimiento de una cita que continúe Pendiente y cumpla las condiciones de cancelación automática, el sistema deberá cancelarla, registrar el motivo «Falta de confirmación dentro del plazo», liberar únicamente su ocupación y dejar en cola un único aviso de cancelación por WhatsApp con el resumen de la cita.
 - **RF-45.** Si compiten confirmación, cancelación automática, cancelación manual o reprogramación, el sistema deberá conservar un único resultado coherente; una cita ya Confirmada no deberá cancelarse por falta de confirmación.
 - **RF-46.** Si el personal devuelve una cita a Pendiente después de haber estado Confirmada, el sistema deberá exigir seguimiento manual sin reutilizar un plazo vencido ni iniciar silenciosamente otro.
 
@@ -110,7 +110,7 @@ Estas convenciones forman parte de la propuesta; no se presentan como respuestas
 
 **Por qué:** recordar compromisos confirmados sin enviar mensajes tardíos ni convertir el silencio en una cancelación.
 
-- **RF-47.** Cuando el Administrador configure recordatorios, el sistema deberá admitir una anticipación de entre 12 y 48 horas antes del inicio, con 24 horas predeterminadas; solo deberá enviar el recordatorio si la cita está Confirmada, no es próxima y el momento previsto aún era futuro al confirmarla.
+- **RF-47.** Cuando el Administrador configure recordatorios, el sistema deberá admitir una anticipación de entre 12 y 48 horas antes del inicio, con 24 horas predeterminadas; solo deberá enviar el recordatorio si la cita está Confirmada, no es próxima y el momento previsto aún era futuro al confirmarla. El recordatorio deberá mostrar el enlace de Google Maps después de la fecha y hora con la misma regla de ubicación que el mensaje de cita Confirmada.
 - **RF-48.** Cuando se reprograme una cita, el sistema deberá descartar el recordatorio anterior y evaluar el nuevo horario con la configuración vigente y el umbral de seis horas desde el cambio; al cancelarla deberá descartar el recordatorio pendiente, y la ausencia de respuesta a un recordatorio no deberá cancelarla.
 
 ### H. Reportes e indicadores
@@ -166,7 +166,7 @@ Estas convenciones forman parte de la propuesta; no se presentan como respuestas
 - Acceso del Profesional al directorio completo, unión de fichas o gestión de citas ajenas.
 - Cambio de servicio, sucursal, Profesional o costo histórico mediante reprogramación.
 - Cuentas de clientes y consulta pública de historiales.
-- Campañas de WhatsApp y avisos adicionales distintos del mensaje inicial y recordatorio.
+- Campañas de WhatsApp y avisos adicionales distintos del mensaje inicial, el recordatorio y la cancelación automática por falta de confirmación.
 - Borrado de citas o clientes como parte de la actualización.
 - Elección de proveedor, arquitectura, rutas, esquemas y mecanismos técnicos: corresponden al plan posterior.
 
