@@ -17,8 +17,9 @@ import { derivarSeguimientoWhatsapp } from './seguimiento-whatsapp';
 import { TRANSPORTE_WHATSAPP, type ResultadoWhatsapp, type SolicitudWhatsapp, type TransporteWhatsapp } from './transporte-whatsapp';
 
 export const PREPARAR_ACCION_WHATSAPP = Symbol('PREPARAR_ACCION_WHATSAPP');
+export const PREPARAR_CANCELACION_WHATSAPP = Symbol('PREPARAR_CANCELACION_WHATSAPP');
 // La acción guarda su hash en la misma preparación, sin E/S externa.
-type PrepararAccionWhatsapp = (manager: EntityManager, envio: EnvioWhatsapp,
+export type PrepararAccionWhatsapp = (manager: EntityManager, envio: EnvioWhatsapp,
   cita: Cita, condicion: CondicionConfirmacionCita, canal: CanalWhatsapp, ahora: Date) => Promise<string | null>;
 
 /** Ejecuta un trabajo por llamada; el planificador operativo puede invocarlo en otro ciclo. */
@@ -28,7 +29,8 @@ export class ProcesadorWhatsappService {
     private readonly arrendamientos: ArrendamientoWhatsappService,
     private readonly politicaLicencia: PoliticaAccesoLicenciaService,
     @Inject(TRANSPORTE_WHATSAPP) private readonly transporte: TransporteWhatsapp,
-    @Optional() @Inject(PREPARAR_ACCION_WHATSAPP) private readonly prepararAccion?: PrepararAccionWhatsapp) {}
+    @Optional() @Inject(PREPARAR_ACCION_WHATSAPP) private readonly prepararAccion?: PrepararAccionWhatsapp,
+    @Optional() @Inject(PREPARAR_CANCELACION_WHATSAPP) private readonly prepararCancelacion?: PrepararAccionWhatsapp) {}
 
   async ejecutarUna(): Promise<boolean> {
     if (await this.arrendamientos.recuperarIncierto()) return true;
@@ -81,8 +83,13 @@ export class ProcesadorWhatsappService {
           await this.arrendamientos.cerrar(manager, envio, 'descartado', 'accion_fuera_de_vigencia');
           return null;
         }
+        const cancelacion = await this.prepararCancelacion?.(manager, envio, cita, condicion, canal, ahora);
+        if (this.prepararCancelacion && !cancelacion) {
+          await this.arrendamientos.cerrar(manager, envio, 'descartado', 'accion_fuera_de_vigencia');
+          return null;
+        }
         plantilla = construirPlantillaWhatsapp(cita, { tipo: envio.tipo, vencimientoUtc: condicion.vencimientoUtc,
-          respuestaRapida: accion });
+          respuestaRapida: accion, respuestaCancelacion: cancelacion ?? undefined });
       } else if (envio.tipo === 'cancelacion_por_plazo') {
         plantilla = construirPlantillaWhatsapp(cita, { tipo: envio.tipo });
       } else {

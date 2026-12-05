@@ -45,8 +45,8 @@ export class Cita {
   @Column({ name: 'condicion_vigente_id', type: 'bigint', unsigned: true, nullable: true })
   condicionVigenteId: string | null;
 
-  @Column({ name: 'causa_cancelacion', type: 'enum', enum: ['falta_confirmacion_plazo'], nullable: true })
-  causaCancelacion: 'falta_confirmacion_plazo' | null;
+  @Column({ name: 'causa_cancelacion', type: 'enum', enum: ['falta_confirmacion_plazo', 'cliente_whatsapp'], nullable: true })
+  causaCancelacion: 'falta_confirmacion_plazo' | 'cliente_whatsapp' | null;
 
   @Column({ name: 'negocio_id', type: 'int', unsigned: true })
   negocioId: number;

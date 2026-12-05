@@ -2,7 +2,7 @@ import { Check, Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDa
 
 /** La referencia apunta al gestor externo; nunca se guarda aquí el token de Meta. */
 @Entity({ name: 'canales_whatsapp' })
-@Index('uq_cw_remitente', ['remitenteExternoId'], { unique: true })
+@Index('idx_cw_remitente', ['remitenteExternoId'])
 @Check('chk_cw_remitente', 'CHAR_LENGTH(TRIM(remitente_externo_id)) > 0')
 @Check('chk_cw_secreto_ref', "secreto_ref REGEXP '^secret://[A-Za-z0-9/_-]+$'")
 @Check('chk_cw_version', 'version >= 1')

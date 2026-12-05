@@ -52,6 +52,6 @@ export class FilaCorteReporte {
   @Column({ name: 'costo_aceptado', type: 'decimal', precision: 10, scale: 2, nullable: true })
   costoAceptado: string | null;
 
-  @Column({ name: 'causa_cancelacion', type: 'enum', enum: ['falta_confirmacion_plazo'], nullable: true })
+  @Column({ name: 'causa_cancelacion', type: 'enum', enum: ['falta_confirmacion_plazo', 'cliente_whatsapp'], nullable: true })
   causaCancelacion: Cita['causaCancelacion'];
 }

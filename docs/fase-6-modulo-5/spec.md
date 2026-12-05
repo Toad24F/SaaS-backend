@@ -85,13 +85,16 @@ Estas convenciones forman parte de la propuesta; no se presentan como respuestas
 **Por qué:** comunicar el resultado real de la reserva y distinguir una acción del cliente de una simple entrega de mensaje.
 
 - **RF-31.** Cuando se registre correctamente una cita, el sistema deberá iniciar el envío de un mensaje de WhatsApp con su resumen, identificando la reserva pública como Pendiente y la cita manual como Confirmada. El mensaje de cita Confirmada deberá mostrar el enlace de Google Maps de la sucursal después de la fecha y hora. Si la sucursal carece de un enlace configurado, se usará una búsqueda en Google Maps por su dirección.
-- **RF-32.** Cuando el mensaje corresponda a una reserva Pendiente, el sistema deberá ofrecer una acción de confirmación vinculada exclusivamente a esa cita e informar su vencimiento exacto y las consecuencias de no confirmar.
+- **RF-32.** Cuando el mensaje corresponda a una reserva Pendiente, el sistema deberá ofrecer «Confirmar cita» y «Cancelar cita», vinculados exclusivamente a esa cita, e informar el vencimiento y las consecuencias de no confirmar. Antes de incorporar el canal compartido se podrá conservar la plantilla anterior de un botón.
 - **RF-33.** Cuando el cliente ejecute una confirmación válida antes del vencimiento, el sistema deberá dejar la cita Confirmada y conservar evidencia del momento y origen de la confirmación.
 - **RF-34.** Si se recibe una notificación de mensaje enviado, entregado o leído, el sistema deberá actualizar el estado de comunicación sin tratarla como confirmación de asistencia.
 - **RF-35.** Si una confirmación se repite, llega vencida o corresponde a una cita cancelada o a condiciones sustituidas, el sistema deberá responder conforme al estado vigente sin duplicar cambios, reactivar citas ni confirmar condiciones antiguas.
 - **RF-36.** Si falla el envío o su resultado es incierto, el sistema deberá conservar la cita, distinguir el fallo de la entrega confirmada y gestionar los reintentos sin crear otra cita ni repetir innecesariamente mensajes ya entregados.
 - **RF-37.** Si no existe constancia de que se ofreció al cliente un mecanismo utilizable de confirmación por WhatsApp antes del vencimiento, el sistema deberá derivar la cita al personal y excluirla de la cancelación automática por ese plazo.
 - **RF-38.** Cuando una cita requiera seguimiento manual, el sistema deberá mostrar al personal autorizado la causa y la situación del envío; una entrega tardía no deberá provocar su cancelación retroactiva.
+
+- **Ajuste de remitente de plataforma.** Los negocios adheridos comparten un número emisor. Cada mensaje identifica el negocio con su nombre histórico en el primer parámetro del cuerpo. El servidor atribuye los acuses y los botones al envío correspondiente.
+- **Ajuste de cancelación por WhatsApp.** El cliente puede cancelar desde el mensaje de Pendiente mientras siga vigente la misma acción y la cita conserve esa condición. La cancelación libera la ocupación, registra al cliente de WhatsApp como actor y se distingue de la cancelación por plazo. Cuando compiten las dos respuestas rápidas, solo se aplica la primera transición válida.
 
 ### F. Plazos y cancelación automática
 

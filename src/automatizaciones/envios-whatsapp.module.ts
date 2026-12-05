@@ -11,10 +11,13 @@ import { CanalWhatsapp } from './entities/canal-whatsapp.entity';
 import { CondicionConfirmacionCita } from './entities/condicion-confirmacion-cita.entity';
 import { EnvioWhatsapp } from './entities/envio-whatsapp.entity';
 import { EventoWhatsapp } from './entities/evento-whatsapp.entity';
-import { PREPARAR_ACCION_WHATSAPP, ProcesadorWhatsappService } from './procesador-whatsapp.service';
+import { PREPARAR_ACCION_WHATSAPP, PREPARAR_CANCELACION_WHATSAPP, ProcesadorWhatsappService,
+  type PrepararAccionWhatsapp } from './procesador-whatsapp.service';
 import { RecepcionWhatsappService } from './recepcion-whatsapp.service';
 import { MetaWhatsapp, TRANSPORTE_WHATSAPP } from './transporte-whatsapp';
 import { CONFIGURACION_WEBHOOK_WHATSAPP, type ConfiguracionWebhookWhatsapp, WebhookWhatsappController } from './webhook-whatsapp.http';
+
+export const PLANTILLA_PENDIENTE_DOS_BOTONES = 'WHATSAPP_PLANTILLA_PENDIENTE_DOS_BOTONES';
 
 /** Registra bandejas y ciclo. Cada escritura automática se habilita de forma explícita. */
 @Module({
@@ -23,7 +26,9 @@ import { CONFIGURACION_WEBHOOK_WHATSAPP, type ConfiguracionWebhookWhatsapp, Webh
   controllers: [WebhookWhatsappController],
   providers: [
     { provide: RELOJ, useClass: RelojSistema },
-    { provide: TRANSPORTE_WHATSAPP, useFactory: crearTransporte },
+    { provide: PLANTILLA_PENDIENTE_DOS_BOTONES,
+      useFactory: () => process.env.WHATSAPP_PLANTILLA_PENDIENTE_DOS_BOTONES?.trim() ?? '' },
+    { provide: TRANSPORTE_WHATSAPP, inject: [PLANTILLA_PENDIENTE_DOS_BOTONES], useFactory: crearTransporte },
     { provide: CONFIGURACION_WEBHOOK_WHATSAPP, useFactory: () => ({
       secretoApp: process.env.WHATSAPP_WEBHOOK_APP_SECRET,
       tokenVerificacion: process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN,
@@ -39,6 +44,10 @@ import { CONFIGURACION_WEBHOOK_WHATSAPP, type ConfiguracionWebhookWhatsapp, Webh
       // El botón se ofrece cuando el entorno puede generar y verificar la respuesta.
       useFactory: (acciones: AccionesWhatsappService, webhook: ConfiguracionWebhookWhatsapp) =>
         acciones.habilitada && webhook.secretoApp ? acciones.preparar.bind(acciones) : undefined },
+    { provide: PREPARAR_CANCELACION_WHATSAPP, inject: [AccionesWhatsappService, PLANTILLA_PENDIENTE_DOS_BOTONES],
+      useFactory: (acciones: AccionesWhatsappService, plantilla: string): PrepararAccionWhatsapp | undefined => plantilla
+        ? (...args) => acciones.preparar(...args, 'cancelar')
+        : undefined },
     AccionesWhatsappService,
     ArrendamientoWhatsappService,
     CancelacionAutomaticaCitasService,
@@ -50,10 +59,12 @@ import { CONFIGURACION_WEBHOOK_WHATSAPP, type ConfiguracionWebhookWhatsapp, Webh
 })
 export class EnviosWhatsappModule {}
 
-function crearTransporte(): MetaWhatsapp {
+function crearTransporte(plantillaPendienteDosBotones: string): MetaWhatsapp {
   return new MetaWhatsapp({
     versionGraph: process.env.WHATSAPP_GRAPH_VERSION ?? '',
     idioma: process.env.WHATSAPP_IDIOMA ?? '',
+    remitentePlataforma: process.env.WHATSAPP_REMITENTE_PLATAFORMA?.trim(),
+    plantillaPendienteDosBotones,
     plantillas: {
       inicial_pendiente: process.env.WHATSAPP_PLANTILLA_PENDIENTE ?? '',
       inicial_confirmada: process.env.WHATSAPP_PLANTILLA_CONFIRMADA ?? '',

@@ -33,7 +33,7 @@ describe('M5-T059–T062: persistencia durable de WhatsApp', () => {
     });
   });
 
-  it('T059 permite un canal por negocio y solo una referencia a secreto externo', async () => {
+  it('permite compartir el remitente y conserva un canal y una referencia externa por negocio', async () => {
     await conBaseOperativa(async db => {
       const { negocios: [a, b] } = await crearEscenarioOperativo(db, new RelojPrueba(ahora));
       await db.query(`INSERT INTO canales_whatsapp
@@ -44,10 +44,10 @@ describe('M5-T059–T062: persistencia durable de WhatsApp', () => {
       [a.id, 'phone-B', 'secret://whatsapp/otro'])).rejects.toThrow();
       await expect(db.query(`INSERT INTO canales_whatsapp
         (negocio_id,remitente_externo_id,secreto_ref) VALUES (?,?,?)`,
-      [b.id, 'phone-A', 'secret://whatsapp/negocio-b'])).rejects.toThrow();
+      [b.id, 'phone-A', 'secret://whatsapp/negocio-a'])).resolves.toBeDefined();
       await expect(db.query(`INSERT INTO canales_whatsapp
-        (negocio_id,remitente_externo_id,secreto_ref) VALUES (?,?,?)`,
-      [b.id, 'phone-B', 'Bearer token-utilizable'])).rejects.toThrow();
+        (negocio_id,remitente_externo_id,secreto_ref) VALUES (?,?,?) ON DUPLICATE KEY UPDATE secreto_ref=VALUES(secreto_ref)`,
+      [b.id, 'phone-A', 'Bearer token-utilizable'])).rejects.toThrow();
       expect((await db.query('SHOW COLUMNS FROM canales_whatsapp')).map((fila: { Field: string }) => fila.Field))
         .not.toEqual(expect.arrayContaining(['token', 'password', 'credencial']));
     });

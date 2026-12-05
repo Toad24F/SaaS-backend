@@ -11,6 +11,8 @@ export type EstadoEnvioWhatsapp = 'pendiente' | 'en_proceso' | 'aceptado' | 'ent
 @Index('uq_ew_generacion_tipo', ['negocioId', 'citaId', 'generacion', 'tipo'], { unique: true })
 @Index('uq_ew_referencia_externa', ['negocioId', 'referenciaExterna'], { unique: true })
 @Index('uq_ew_correlacion', ['negocioId', 'correlacionProveedor'], { unique: true })
+@Index('idx_ew_referencia_externa', ['referenciaExterna'])
+@Index('idx_ew_correlacion', ['correlacionProveedor'])
 @Index('idx_ew_trabajo', ['estado', 'proximoIntentoEn', 'arrendadoHasta'])
 @Index('idx_ew_cita', ['negocioId', 'citaId', 'generacion'])
 @Check('chk_ew_clave', 'BINARY clave_efecto = BINARY TRIM(clave_efecto) AND CHAR_LENGTH(clave_efecto) > 0')

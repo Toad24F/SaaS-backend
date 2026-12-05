@@ -744,6 +744,12 @@ Evidencia del lote [M5-T115–M5-T118](resultados-tareas/m5-t115-t118.md).
   - **Hecho cuando:** La revisión registra todos los criterios cumplidos o pendientes explícitos; solo declara cierre si ninguno falta.
   - **Evidencia:** [Revisión y alcance del cierre técnico](resultados-tareas/m5-t142-t151.md#t151--revisión).
 
+## Ajuste de WhatsApp de plataforma
+
+- [x] **M5-T152 — Remitente compartido y cancelación desde cita pendiente.**
+  - **Hecho cuando:** Dos negocios envían con el mismo remitente, los acuses y botones conservan su pertenencia y la cancelación de una Pendiente compite correctamente con la confirmación y el vencimiento. Verificar también instalación y migración.
+  - **Evidencia y activación:** [WhatsApp de plataforma](resultados-tareas/whatsapp-plataforma.md).
+
 ## Comandos de referencia y alcance del cierre
 
 Backend: `npm run build`, `npm run lint`, `npm test -- --runInBand`, `npm run test:integration -- --runInBand` y `npm run test:e2e -- --runInBand`. Frontend: `npm run build`, `npm test` y `npm run test:browser`; no hay lint de frontend declarado.

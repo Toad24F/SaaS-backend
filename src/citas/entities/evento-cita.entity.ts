@@ -17,7 +17,7 @@ export type AccionEventoCita = 'alta' | 'cambio_estado' | 'cancelacion' | 'react
 @Check('chk_ec_actor', '(actor_usuario_id IS NOT NULL) + (sesion_publica_id IS NOT NULL) + (referencia_whatsapp IS NOT NULL) + (proceso_sistema IS NOT NULL) = 1')
 @Check('chk_ec_referencia_whatsapp', 'referencia_whatsapp IS NULL OR CHAR_LENGTH(TRIM(referencia_whatsapp)) > 0')
 @Check('chk_ec_proceso_sistema', 'proceso_sistema IS NULL OR CHAR_LENGTH(TRIM(proceso_sistema)) > 0')
-@Check('chk_ec_accion_whatsapp', "referencia_whatsapp IS NULL OR accion='cambio_estado'")
+@Check('chk_ec_accion_whatsapp', "referencia_whatsapp IS NULL OR accion IN ('cambio_estado','cancelacion')")
 @Check('chk_ec_accion_sistema', "proceso_sistema IS NULL OR accion='cancelacion'")
 @Check('chk_ec_origen_publico', "sesion_publica_id IS NULL OR accion='alta'")
 @Check('chk_ec_version', 'version_resultante >= 1')

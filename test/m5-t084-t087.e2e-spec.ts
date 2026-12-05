@@ -7,13 +7,14 @@ import type { DataSource } from 'typeorm';
 import { Sesion } from '../src/auth/entities/sesion.entity';
 import { SesionesService } from '../src/auth/services/sesiones.service';
 import { CLAVE_ACCIONES_WHATSAPP } from '../src/automatizaciones/acciones-whatsapp.service';
+import { CancelacionAutomaticaCitasService } from '../src/automatizaciones/cancelacion-automatica-citas.service';
 import { EfectoInicialService } from '../src/automatizaciones/efecto-inicial.service';
 import { AccionConfirmacion } from '../src/automatizaciones/entities/accion-confirmacion.entity';
 import { CondicionConfirmacionCita } from '../src/automatizaciones/entities/condicion-confirmacion-cita.entity';
 import { ConfiguracionAutomatizaciones } from '../src/automatizaciones/entities/configuracion-automatizaciones.entity';
 import { EnvioWhatsapp } from '../src/automatizaciones/entities/envio-whatsapp.entity';
 import { EventoWhatsapp } from '../src/automatizaciones/entities/evento-whatsapp.entity';
-import { EnviosWhatsappModule } from '../src/automatizaciones/envios-whatsapp.module';
+import { EnviosWhatsappModule, PLANTILLA_PENDIENTE_DOS_BOTONES } from '../src/automatizaciones/envios-whatsapp.module';
 import { ProcesadorWhatsappService } from '../src/automatizaciones/procesador-whatsapp.service';
 import { RecepcionWhatsappService } from '../src/automatizaciones/recepcion-whatsapp.service';
 import { TRANSPORTE_WHATSAPP, TransporteWhatsappControlado } from '../src/automatizaciones/transporte-whatsapp';
@@ -34,39 +35,48 @@ const canal = '123456';
 const otroCanal = '654321';
 const telefono = '526141234567';
 const mensaje = 'wamid.inicial';
+const mensajeOtro = 'wamid.otro-negocio';
 
 function boton(payload: string, id = 'wamid.boton', from = telefono, contexto = mensaje) {
   return { type: 'button', id, from, context: { id: contexto }, button: { payload },
     timestamp: String(ahora.getTime() / 1000) };
 }
 
-async function escenario(db: DataSource, opciones: { sinPlazo?: boolean; reintento?: boolean } = {}) {
+async function escenario(db: DataSource, opciones: { sinPlazo?: boolean; reintento?: boolean; compartido?: boolean; cancelar?: boolean } = {}) {
   const reloj = new RelojPrueba(ahora);
   const { negocios: [negocio, otro] } = await crearEscenarioOperativo(db, reloj);
-  for (const [id, remitente] of [[negocio.id, canal], [otro.id, otroCanal]]) {
+  for (const [id, remitente] of [[negocio.id, canal], [otro.id, opciones.compartido ? canal : otroCanal]]) {
     await db.query(`INSERT INTO canales_whatsapp (negocio_id,remitente_externo_id,secreto_ref,habilitado)
       VALUES (?,?,'secret://whatsapp/test',1)`, [id, remitente]);
   }
   const citas = db.getRepository(Cita);
-  const cita = await citas.findOneByOrFail({ id: negocio.ocupaciones[0] });
-  cita.estado = 'pendiente';
-  cita.origen = 'portal_publico';
-  cita.inicioUtc = new Date(ahora.getTime() + (opciones.sinPlazo ? 10 * 60_000 : 48 * 3_600_000));
-  cita.finUtc = new Date(cita.inicioUtc.getTime() + 30 * 60_000);
-  cita.finOcupacionUtc = new Date(cita.finUtc.getTime() + cita.separacionMinutos * 60_000);
-  cita.telefonoContacto = telefono.slice(2);
-  await citas.save(cita);
-  await db.transaction((manager) => new EfectoInicialService().preparar(manager, cita, ahora, true));
+  const prepararCita = async (id: number) => {
+    const cita = await citas.findOneByOrFail({ id });
+    cita.estado = 'pendiente';
+    cita.origen = 'portal_publico';
+    cita.inicioUtc = new Date(ahora.getTime() + (opciones.sinPlazo ? 10 * 60_000 : 48 * 3_600_000));
+    cita.finUtc = new Date(cita.inicioUtc.getTime() + 30 * 60_000);
+    cita.finOcupacionUtc = new Date(cita.finUtc.getTime() + cita.separacionMinutos * 60_000);
+    cita.telefonoContacto = telefono.slice(2);
+    cita.nombreNegocio = `Negocio de prueba ${cita.negocioId}`;
+    await citas.save(cita);
+    await db.transaction((manager) => new EfectoInicialService().preparar(manager, cita, ahora, true));
+    return cita;
+  };
+  const cita = await prepararCita(negocio.ocupaciones[0]);
   const condicion = await db.manager.findOneByOrFail(CondicionConfirmacionCita, { citaId: cita.id });
   const aceptado = { estado: 'aceptado', referencia: mensaje } as const;
   const transporte = opciones.reintento
     ? new TransporteWhatsappControlado({ estado: 'rechazado', transitorio: true }, aceptado)
-    : new TransporteWhatsappControlado(aceptado, { estado: 'aceptado', referencia: 'wamid.recordatorio' });
-  const modulo = await Test.createTestingModule({ imports: [
+    : new TransporteWhatsappControlado(aceptado,
+      { estado: 'aceptado', referencia: opciones.compartido ? mensajeOtro : 'wamid.recordatorio' });
+  const constructorModulo = Test.createTestingModule({ imports: [
     TypeOrmModule.forRoot({ ...db.options, autoLoadEntities: true }), EnviosWhatsappModule, CitasHttpModule,
   ] }).overrideProvider(RELOJ).useValue(reloj).overrideProvider(TRANSPORTE_WHATSAPP).useValue(transporte)
     .overrideProvider(CLAVE_ACCIONES_WHATSAPP).useValue(clave)
-    .overrideProvider(CONFIGURACION_WEBHOOK_WHATSAPP).useValue({ secretoApp }).compile();
+    .overrideProvider(CONFIGURACION_WEBHOOK_WHATSAPP).useValue({ secretoApp });
+  if (opciones.cancelar) constructorModulo.overrideProvider(PLANTILLA_PENDIENTE_DOS_BOTONES).useValue('cita_pendiente_v2');
+  const modulo = await constructorModulo.compile();
   const app = modulo.createNestApplication({ logger: false });
   instalarCuerpoWebhookWhatsapp(app);
   try {
@@ -92,7 +102,8 @@ async function escenario(db: DataSource, opciones: { sinPlazo?: boolean; reinten
       const sesion = await new SesionesService(db.getRepository(Sesion)).crear(actor.id, reloj.ahora());
       return { sub: Number(actor.id), sesionId: sesion.id };
     };
-    return { cita, reloj, condicion, http, enviar, transporte, proceso, recepcion: modulo.get(RecepcionWhatsappService), cerrar: () => app.close(),
+    return { cita, otro, prepararCita, reloj, condicion, http, enviar, transporte, proceso, recepcion: modulo.get(RecepcionWhatsappService), cerrar: () => app.close(),
+      cancelarPorPlazo: () => modulo.get(CancelacionAutomaticaCitasService).ejecutarLote(),
       leerCita: () => citas.findOneByOrFail({ id: cita.id }),
       leerCondicion: () => db.manager.findOneByOrFail(CondicionConfirmacionCita, { id: condicion.id }),
       acciones: () => db.manager.findBy(AccionConfirmacion, { citaId: cita.id }),
@@ -104,6 +115,79 @@ async function escenario(db: DataSource, opciones: { sinPlazo?: boolean; reinten
     throw error;
   }
 }
+
+describe('WhatsApp de plataforma y cancelación de una cita pendiente', () => {
+  it('atribuye los acuses al negocio del envío y cancela una sola vez con el botón válido', async () => {
+    await conBaseOperativa(async (db) => {
+      const f = await escenario(db, { compartido: true, cancelar: true });
+      try {
+        const cancelar = f.transporte.solicitudes[0].plantilla.respuestaCancelacion;
+        expect(cancelar).toMatch(/^wa2\.[A-Za-z0-9_-]{43}$/);
+        expect(await f.acciones()).toHaveLength(2);
+        const citaOtro = await f.prepararCita(f.otro.ocupaciones[0]);
+        expect(await f.proceso.ejecutarUna()).toBe(true);
+        const envioOtro = f.transporte.solicitudes[1];
+        expect(envioOtro.canal.remitenteExternoId).toBe(canal);
+        expect(envioOtro.plantilla.cuerpo[0]).toBe(citaOtro.nombreNegocio);
+        expect(envioOtro.plantilla.cuerpo[0]).not.toBe(f.transporte.solicitudes[0].plantilla.cuerpo[0]);
+        const correlacion = f.transporte.solicitudes[0].correlacion;
+        await f.enviar({ statuses: [{ id: mensaje, status: 'delivered', timestamp: '1795435190',
+          biz_opaque_callback_data: correlacion }] }).expect(200);
+        expect(await db.manager.countBy(EventoWhatsapp, { negocioId: f.cita.negocioId, tipo: 'entregado' })).toBe(1);
+        expect(await db.manager.countBy(EventoWhatsapp, { negocioId: f.otro.id })).toBe(0);
+        await f.enviar({ messages: [boton(cancelar!, 'wamid.ajeno', '526141234568'),
+          boton(cancelar!, 'wamid.contexto-ajeno', telefono, mensajeOtro)] }).expect(200);
+        expect((await f.leerCita()).estado).toBe('pendiente');
+        expect((await db.manager.findOneByOrFail(Cita, { id: citaOtro.id })).estado).toBe('pendiente');
+        await Promise.all(['wamid.cancelar', 'wamid.cancelar-duplicado'].map(id =>
+          f.enviar({ messages: [boton(cancelar!, id)] }).expect(200)));
+        await f.enviar({ messages: [boton(f.payload, 'wamid.confirmar-tarde')] }).expect(200);
+        expect(await f.leerCita()).toMatchObject({ estado: 'cancelada', causaCancelacion: 'cliente_whatsapp',
+          version: f.cita.version + 1 });
+        expect(await f.leerCondicion()).toMatchObject({ estadoPolitica: 'cancelada' });
+        expect(await f.eventos()).toMatchObject([{ accion: 'cancelacion', actorTipo: 'cliente_whatsapp' }]);
+        expect(await db.manager.countBy(EnvioWhatsapp, { citaId: f.cita.id, tipo: 'cancelacion_por_plazo' })).toBe(0);
+        await f.enviar({ messages: [boton(envioOtro.plantilla.respuestaRapida!, 'wamid.confirmar-otro',
+          telefono, mensajeOtro)] }).expect(200);
+        expect((await db.manager.findOneByOrFail(Cita, { id: citaOtro.id })).estado).toBe('confirmada');
+      } finally { await f.cerrar(); }
+    });
+  });
+
+  it('cierra el botón al vencimiento y aplica únicamente la cancelación automática', async () => {
+    await conBaseOperativa(async (db) => {
+      const f = await escenario(db, { cancelar: true });
+      try {
+        await f.enviar({ statuses: [{ id: mensaje, status: 'delivered', timestamp: '1795435190' }] }).expect(200);
+        f.reloj.fijar(f.condicion.vencimientoUtc!);
+        const payload = f.transporte.solicitudes[0].plantilla.respuestaCancelacion!;
+        await f.enviar({ messages: [boton(payload, 'wamid.cancelar-vencido')] }).expect(200);
+        expect((await f.leerCita()).estado).toBe('pendiente');
+        expect(await f.eventos()).toHaveLength(0);
+        const [lote] = await Promise.all([f.cancelarPorPlazo(),
+          f.enviar({ messages: [boton(payload, 'wamid.cancelar-repetido-vencido')] }).expect(200)]);
+        expect(lote).toEqual({ canceladas: 1, seguimiento: 0 });
+        expect(await f.leerCita()).toMatchObject({ estado: 'cancelada', causaCancelacion: 'falta_confirmacion_plazo' });
+        expect(await f.eventos()).toMatchObject([{ accion: 'cancelacion', actorTipo: 'sistema' }]);
+        expect(await db.manager.countBy(EnvioWhatsapp, { citaId: f.cita.id, tipo: 'cancelacion_por_plazo' })).toBe(1);
+      } finally { await f.cerrar(); }
+    });
+  });
+
+  it('serializa la confirmación y la cancelación simultáneas', async () => {
+    await conBaseOperativa(async (db) => {
+      const f = await escenario(db, { cancelar: true });
+      try {
+        const cancelar = f.transporte.solicitudes[0].plantilla.respuestaCancelacion!;
+        await Promise.all([f.enviar({ messages: [boton(cancelar, 'wamid.cancelar')] }).expect(200),
+          f.enviar({ messages: [boton(f.payload, 'wamid.confirmar')] }).expect(200)]);
+        expect(['confirmada', 'cancelada']).toContain((await f.leerCita()).estado);
+        expect(await f.eventos()).toHaveLength(1);
+        expect((await f.acciones()).filter(accion => accion.consumidoEn)).toHaveLength(1);
+      } finally { await f.cerrar(); }
+    });
+  });
+});
 
 describe('M5-T102 · Acuses con acceso comercial bloqueado', () => {
   it('procesa el acuse firmado del canal original sin abrir la agenda privada', async () => {

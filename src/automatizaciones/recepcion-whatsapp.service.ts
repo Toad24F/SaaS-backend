@@ -47,14 +47,21 @@ export class RecepcionWhatsappService {
   private async persistir(manager: EntityManager, recibos: ReciboWhatsapp[], recibidoEn: Date) {
     const remitentes = [...new Set(recibos.map((recibo) => recibo.remitenteExternoId))];
     const canales = await manager.findBy(CanalWhatsapp, { remitenteExternoId: In(remitentes) });
-    const negocios = new Map(canales.map((canal) => [canal.remitenteExternoId, canal.negocioId]));
+    const negocios = new Map<string, number[]>();
+    for (const { remitenteExternoId, negocioId } of canales) {
+      const candidatos = negocios.get(remitenteExternoId) ?? [];
+      candidatos.push(negocioId);
+      negocios.set(remitenteExternoId, candidatos);
+    }
     const estados = new Set<string>();
     const botones = new Set<string>();
     // Orden estable para que lotes simultáneos adquieran las claves únicas en el mismo orden.
     const ordenados = [...recibos].sort((a, b) => a.remitenteExternoId.localeCompare(b.remitenteExternoId)
       || a.huellaEvento.localeCompare(b.huellaEvento));
     for (const { remitenteExternoId, ...datos } of ordenados) {
-      const negocioId = negocios.get(remitenteExternoId);
+      const candidatos = negocios.get(remitenteExternoId);
+      if (!candidatos) continue;
+      const negocioId = candidatos.length === 1 ? candidatos[0] : await this.resolverNegocio(manager, candidatos, datos);
       if (negocioId === undefined) continue;
       try {
         await manager.insert(EventoWhatsapp, { ...datos, negocioId, recibidoEn });
@@ -68,6 +75,24 @@ export class RecepcionWhatsappService {
       }
     }
     return { estados, botones };
+  }
+
+  private async resolverNegocio(manager: EntityManager, candidatos: number[],
+    recibo: Omit<ReciboWhatsapp, 'remitenteExternoId'>): Promise<number | undefined> {
+    // El número compartido solo delimita participantes. El envío original decide el negocio.
+    const clave = recibo.correlacionProveedor ? { correlacionProveedor: recibo.correlacionProveedor }
+      : { referenciaExterna: recibo.mensajeExternoId! };
+    const envios = await manager.find(EnvioWhatsapp, { where: { negocioId: In(candidatos), ...clave },
+      select: { negocioId: true }, take: 2 });
+    if (envios.length) return envios.length === 1 ? envios[0].negocioId : undefined;
+    if (recibo.tipo !== 'respuesta' || !recibo.accionHash) return undefined;
+
+    // Un botón puede llegar antes del ID de Meta. Su hash único permite guardar el recibo;
+    // la aplicación vuelve a verificar el contexto y espera el ID antes de cambiar la cita.
+    const accion = await manager.findOneBy(AccionConfirmacion, {
+      negocioId: In(candidatos), tokenHash: recibo.accionHash,
+    });
+    return accion?.negocioId;
   }
 
   private procesarEvento(id: string, secretoApp: string): Promise<boolean> {

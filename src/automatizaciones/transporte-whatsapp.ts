@@ -25,6 +25,8 @@ export interface ConfiguracionMetaWhatsapp {
   versionGraph: string;
   idioma: string;
   plantillas: Record<TipoEnvioWhatsapp, string>;
+  remitentePlataforma?: string;
+  plantillaPendienteDosBotones?: string;
 }
 
 /** Doble que registra solicitudes y consume resultados sintéticos en orden. */
@@ -52,11 +54,15 @@ export class MetaWhatsapp implements TransporteWhatsapp {
 
   async enviar(solicitud: SolicitudWhatsapp): Promise<ResultadoWhatsapp> {
     const { canal, destinoE164, tipo, plantilla, correlacion } = solicitud;
-    const { versionGraph, idioma, plantillas } = this.configuracion;
-    const nombre = plantillas[tipo];
+    const { versionGraph, idioma, plantillas, remitentePlataforma, plantillaPendienteDosBotones } = this.configuracion;
+    const pendiente = tipo === 'inicial_pendiente';
+    const nombre = pendiente && plantillaPendienteDosBotones ? plantillaPendienteDosBotones : plantillas[tipo];
     if (!/^v[1-9]\d*\.\d+$/.test(versionGraph) || !/^\d+$/.test(canal.remitenteExternoId)
       || !/^[a-z]{2}(?:_[A-Z]{2})?$/.test(idioma) || !/^[a-z0-9_]+$/.test(nombre)
-      || !/^\+[1-9]\d{6,14}$/.test(destinoE164) || (tipo === 'inicial_pendiente' && !plantilla.respuestaRapida)) {
+      || (remitentePlataforma && canal.remitenteExternoId !== remitentePlataforma)
+      || !/^\+[1-9]\d{6,14}$/.test(destinoE164)
+      || (pendiente && (!plantilla.respuestaRapida
+        || Boolean(plantillaPendienteDosBotones) !== Boolean(plantilla.respuestaCancelacion)))) {
       return { estado: 'rechazado', transitorio: false };
     }
 
@@ -69,8 +75,13 @@ export class MetaWhatsapp implements TransporteWhatsapp {
     if (!token || !/^[!-~]+$/.test(token)) return { estado: 'rechazado', transitorio: false };
 
     const componentes: object[] = [{ type: 'body', parameters: plantilla.cuerpo.map((text) => ({ type: 'text', text })) }];
-    if (tipo === 'inicial_pendiente') componentes.push({ type: 'button', sub_type: 'quick_reply', index: '0',
-      parameters: [{ type: 'payload', payload: plantilla.respuestaRapida }] });
+    if (pendiente) {
+      // Los índices siguen el orden de los botones en la plantilla aprobada.
+      componentes.push({ type: 'button', sub_type: 'quick_reply', index: '0',
+        parameters: [{ type: 'payload', payload: plantilla.respuestaRapida }] });
+      if (plantilla.respuestaCancelacion) componentes.push({ type: 'button', sub_type: 'quick_reply', index: '1',
+        parameters: [{ type: 'payload', payload: plantilla.respuestaCancelacion }] });
+    }
     try {
       const respuesta = await this.http(`https://graph.facebook.com/${versionGraph}/${canal.remitenteExternoId}/messages`, {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000),

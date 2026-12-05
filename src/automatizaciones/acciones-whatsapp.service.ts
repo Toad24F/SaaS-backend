@@ -5,13 +5,13 @@ import { EventoCita } from '../citas/entities/evento-cita.entity';
 import { bloquearNegocioAgenda, bloquearRecursosAgenda } from '../comun/bloqueos-coordinados';
 import { RELOJ, type Reloj } from '../comun/reloj';
 import { Cita } from '../disponibilidad/entities/cita.entity';
-import { AccionConfirmacion } from './entities/accion-confirmacion.entity';
+import { AccionConfirmacion, type TipoAccionWhatsapp } from './entities/accion-confirmacion.entity';
 import { CanalWhatsapp } from './entities/canal-whatsapp.entity';
 import { CondicionConfirmacionCita } from './entities/condicion-confirmacion-cita.entity';
 import { EnvioWhatsapp } from './entities/envio-whatsapp.entity';
 import type { EventoWhatsapp } from './entities/evento-whatsapp.entity';
 import { hashWhatsapp, huellaRemitenteWhatsapp } from './recibos-whatsapp';
-import { programarAlConfirmar } from './envios-cita';
+import { descartarEnviosSinTransporte, programarAlConfirmar } from './envios-cita';
 
 export const CLAVE_ACCIONES_WHATSAPP = Symbol('CLAVE_ACCIONES_WHATSAPP');
 type ResultadoAccion = 'aplicada' | 'no_aplicable' | 'esperando_envio';
@@ -27,16 +27,17 @@ export class AccionesWhatsappService {
   }
 
   async preparar(manager: EntityManager, envio: EnvioWhatsapp, cita: Cita,
-    condicion: CondicionConfirmacionCita, canal: CanalWhatsapp, ahora: Date): Promise<string | null> {
+    condicion: CondicionConfirmacionCita, canal: CanalWhatsapp, ahora: Date,
+    accion: TipoAccionWhatsapp = 'confirmar'): Promise<string | null> {
     const expiraEn = limiteAccion(cita, condicion);
     if (!this.habilitada || ahora >= expiraEn) return null;
-    const payload = this.payload(envio, cita, condicion, canal, expiraEn);
+    const payload = this.payload(envio, cita, condicion, canal, expiraEn, accion);
     const tokenHash = hashWhatsapp(payload);
-    const anterior = await manager.findOneBy(AccionConfirmacion, { negocioId: envio.negocioId, envioId: envio.id });
+    const anterior = await manager.findOneBy(AccionConfirmacion, { negocioId: envio.negocioId, envioId: envio.id, accion });
     // Una toma repetida recupera el mismo botón. Una acción anterior de otro contexto no se reemplaza.
     if (anterior) return !anterior.consumidoEn && iguales(anterior.tokenHash, tokenHash) ? payload : null;
     await manager.insert(AccionConfirmacion, { negocioId: envio.negocioId, citaId: envio.citaId,
-      generacion: envio.generacion, envioId: envio.id, tipoEnvio: 'inicial_pendiente',
+      generacion: envio.generacion, envioId: envio.id, tipoEnvio: 'inicial_pendiente', accion,
       tokenHash, expiraEn, creadoEn: ahora, consumidoEn: null });
     return payload;
   }
@@ -79,18 +80,27 @@ export class AccionesWhatsappService {
     }
 
     const version = cita.version + 1;
+    const cancelar = accion.accion === 'cancelar';
+    const estado = cancelar ? 'cancelada' : 'confirmada';
+    const causaCancelacion = cancelar ? 'cliente_whatsapp' : null;
     const consumo = await manager.update(AccionConfirmacion, { id: accion.id, negocioId, consumidoEn: IsNull() }, { consumidoEn: ahora });
-    const cambio = await manager.update(Cita, { id: cita.id, negocioId, version: cita.version }, { estado: 'confirmada', version });
-    if (consumo.affected !== 1 || cambio.affected !== 1) throw new Error('No se pudo aplicar la confirmación.');
-    await manager.update(CondicionConfirmacionCita, { id: condicion.id, negocioId },
-      { estadoPolitica: 'confirmada', confirmadoEn: ahora, origenConfirmacion: 'whatsapp' });
-    // La programación se fija al confirmar y se revierte si falla el historial o el consumo.
-    await programarAlConfirmar(manager, cita, condicion, ahora);
-    // El actor de auditoría es el ID de la respuesta y los valores registran solo estado y versión.
-    await manager.insert(EventoCita, { negocioId, citaId: cita.id, accion: 'cambio_estado', ocurridoEn: ahora,
+    const cambio = await manager.update(Cita, { id: cita.id, negocioId, version: cita.version }, { estado, version, causaCancelacion });
+    if (consumo.affected !== 1 || cambio.affected !== 1) throw new Error('No se pudo aplicar la acción de WhatsApp.');
+    // Las dos acciones compiten por la misma versión y dejan su efecto de agenda en el mismo commit.
+    if (cancelar) {
+      await manager.update(CondicionConfirmacionCita, { id: condicion.id, negocioId }, { estadoPolitica: estado });
+      await descartarEnviosSinTransporte(manager, { negocioId, citaId: cita.id, generacion: envio.generacion }, 'cita_cancelada');
+    } else {
+      await manager.update(CondicionConfirmacionCita, { id: condicion.id, negocioId },
+        { estadoPolitica: estado, confirmadoEn: ahora, origenConfirmacion: 'whatsapp' });
+      await programarAlConfirmar(manager, cita, condicion, ahora);
+    }
+    // La auditoría identifica el recibo y el cambio de estado sin guardar el teléfono ni el token.
+    await manager.insert(EventoCita, { negocioId, citaId: cita.id, accion: cancelar ? 'cancelacion' : 'cambio_estado', ocurridoEn: ahora,
       referenciaWhatsapp: eventoExternoId, actorUsuarioId: null, sesionPublicaId: null, procesoSistema: null,
       versionResultante: version, valoresAntes: { estado: cita.estado, version: cita.version },
-      valoresDespues: { estado: 'confirmada', version }, motivo: null });
+      valoresDespues: { estado, version, ...(causaCancelacion ? { causaCancelacion } : {}) },
+      motivo: cancelar ? 'Cancelada por el cliente vía WhatsApp' : null });
     return 'aplicada';
   }
 
@@ -99,15 +109,16 @@ export class AccionesWhatsappService {
     condicion: CondicionConfirmacionCita, canal: CanalWhatsapp): boolean {
     const limite = limiteAccion(cita, condicion);
     return this.habilitada && accion.expiraEn.getTime() === limite.getTime()
-      && iguales(accion.tokenHash, hashWhatsapp(this.payload(envio, cita, condicion, canal, limite)));
+      && iguales(accion.tokenHash, hashWhatsapp(this.payload(envio, cita, condicion, canal, limite, accion.accion)));
   }
 
   private payload(envio: EnvioWhatsapp, cita: Cita, condicion: CondicionConfirmacionCita,
-    canal: CanalWhatsapp, expiraEn: Date): string {
-    // La firma es opaca y vincula contexto histórico, destinatario y versión sin exponerlos en el botón.
-    const datos = JSON.stringify(['wa1', envio.negocioId, cita.id, envio.id, condicion.id, condicion.generacion,
+    canal: CanalWhatsapp, expiraEn: Date, accion: TipoAccionWhatsapp): string {
+    // Confirmar conserva exactamente la firma de los mensajes ya enviados. Cancelar usa un dominio distinto.
+    const prefijo = accion === 'cancelar' ? 'wa2' : 'wa1';
+    const datos = JSON.stringify([prefijo, envio.negocioId, cita.id, envio.id, condicion.id, condicion.generacion,
       cita.version, cita.inicioUtc.toISOString(), expiraEn.toISOString(), canal.remitenteExternoId, envio.destinoE164]);
-    return `wa1.${createHmac('sha256', this.clave).update(datos).digest('base64url')}`;
+    return `${prefijo}.${createHmac('sha256', this.clave).update(datos).digest('base64url')}`;
   }
 }
 

@@ -66,6 +66,30 @@ describe('M5-T074–T076, transporte y plantillas de WhatsApp', () => {
     cancelacion_por_plazo: 'cita_cancelada_por_plazo',
   } };
 
+  it('usa la plantilla aprobada de dos botones y conserva el nombre del negocio como primer parámetro', async () => {
+    const http = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>(
+      async () => Response.json({ messages: [{ id: 'wamid.prueba' }] }));
+    const meta = new MetaWhatsapp({ ...configuracion, remitentePlataforma: canal.remitenteExternoId,
+      plantillaPendienteDosBotones: 'cita_pendiente_v2' }, async () => 'token', http);
+    const plantilla = { ...solicitud.plantilla, respuestaCancelacion: 'cancelacion-opaca' };
+    expect(await meta.enviar({ ...solicitud, canal: { ...canal, remitenteExternoId: '678' }, plantilla }))
+      .toEqual({ estado: 'rechazado', transitorio: false });
+    expect(await meta.enviar(solicitud)).toEqual({ estado: 'rechazado', transitorio: false });
+    for (const negocio of ['Consultorio Norte', 'Clínica Centro']) {
+      expect(await meta.enviar({ ...solicitud, plantilla: { ...plantilla, cuerpo: [negocio] } }))
+        .toEqual({ estado: 'aceptado', referencia: 'wamid.prueba' });
+      const [url, opciones] = http.mock.calls.at(-1)!;
+      expect(url).toContain('/123456/messages');
+      expect(JSON.parse(String(opciones?.body)).template).toEqual({
+        name: 'cita_pendiente_v2', language: { code: 'es_MX' }, components: [
+          { type: 'body', parameters: [{ type: 'text', text: negocio }] },
+          { type: 'button', sub_type: 'quick_reply', index: '0', parameters: [{ type: 'payload', payload: 'opaca-de-prueba' }] },
+          { type: 'button', sub_type: 'quick_reply', index: '1', parameters: [{ type: 'payload', payload: 'cancelacion-opaca' }] },
+        ],
+      });
+    }
+  });
+
   it('envía el aviso de cancelación con el cuerpo y sin botón', async () => {
     const http = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>(
       async () => Response.json({ messages: [{ id: 'wamid.cancelacion' }] }));

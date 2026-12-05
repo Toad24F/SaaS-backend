@@ -1343,7 +1343,7 @@ CREATE TABLE condiciones_confirmacion_cita (
 ALTER TABLE citas
   ADD generacion_automatizacion INT UNSIGNED NULL,
   ADD condicion_vigente_id BIGINT UNSIGNED NULL,
-  ADD causa_cancelacion ENUM('falta_confirmacion_plazo') NULL,
+  ADD causa_cancelacion ENUM('falta_confirmacion_plazo','cliente_whatsapp') NULL,
   ADD INDEX idx_citas_condicion_vigente (negocio_id,id,generacion_automatizacion,condicion_vigente_id),
   ADD CONSTRAINT chk_citas_condicion_vigente CHECK (
     (generacion_automatizacion IS NULL AND condicion_vigente_id IS NULL)
@@ -1372,10 +1372,10 @@ ALTER TABLE eventos_cita
     referencia_whatsapp IS NULL OR CHAR_LENGTH(TRIM(referencia_whatsapp)) > 0),
   ADD CONSTRAINT chk_ec_proceso_sistema CHECK (
     proceso_sistema IS NULL OR CHAR_LENGTH(TRIM(proceso_sistema)) > 0),
-  ADD CONSTRAINT chk_ec_accion_whatsapp CHECK (referencia_whatsapp IS NULL OR accion='cambio_estado'),
+  ADD CONSTRAINT chk_ec_accion_whatsapp CHECK (referencia_whatsapp IS NULL OR accion IN ('cambio_estado','cancelacion')),
   ADD CONSTRAINT chk_ec_accion_sistema CHECK (proceso_sistema IS NULL OR accion='cancelacion');
 
--- M5-T059: un remitente por negocio y solo una referencia a secreto externo.
+-- Cada negocio habilita su canal. El identificador del remitente puede ser compartido.
 CREATE TABLE canales_whatsapp (
   negocio_id INT UNSIGNED NOT NULL,
   remitente_externo_id VARCHAR(100) NOT NULL,
@@ -1385,7 +1385,7 @@ CREATE TABLE canales_whatsapp (
   creado_en DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   actualizado_en DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (negocio_id),
-  UNIQUE KEY uq_cw_remitente (remitente_externo_id),
+  INDEX idx_cw_remitente (remitente_externo_id),
   CONSTRAINT fk_cw_negocio FOREIGN KEY (negocio_id) REFERENCES negocios(id) ON DELETE RESTRICT,
   CONSTRAINT chk_cw_remitente CHECK (CHAR_LENGTH(TRIM(remitente_externo_id)) > 0),
   CONSTRAINT chk_cw_secreto_ref CHECK (secreto_ref REGEXP '^secret://[A-Za-z0-9/_-]+$'),
@@ -1426,6 +1426,8 @@ CREATE TABLE envios_whatsapp (
   UNIQUE KEY uq_ew_generacion_tipo (negocio_id,cita_id,generacion,tipo),
   UNIQUE KEY uq_ew_referencia_externa (negocio_id,referencia_externa),
   UNIQUE KEY uq_ew_correlacion (negocio_id,correlacion_proveedor),
+  INDEX idx_ew_referencia_externa (referencia_externa),
+  INDEX idx_ew_correlacion (correlacion_proveedor),
   INDEX idx_ew_trabajo (estado,proximo_intento_en,arrendado_hasta),
   INDEX idx_ew_cita (negocio_id,cita_id,generacion),
   CONSTRAINT fk_ew_canal FOREIGN KEY (negocio_id) REFERENCES canales_whatsapp(negocio_id) ON DELETE RESTRICT,
@@ -1476,13 +1478,14 @@ CREATE TABLE acciones_confirmacion (
   generacion INT UNSIGNED NOT NULL,
   tipo_envio ENUM('inicial_pendiente','inicial_confirmada','recordatorio','cancelacion_por_plazo') NOT NULL DEFAULT 'inicial_pendiente',
   envio_id BIGINT UNSIGNED NOT NULL,
+  accion ENUM('confirmar','cancelar') NOT NULL DEFAULT 'confirmar',
   token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   expira_en DATETIME(3) NOT NULL,
   consumido_en DATETIME(3) NULL,
   creado_en DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
   UNIQUE KEY uq_ac_hash (token_hash),
-  UNIQUE KEY uq_ac_envio (negocio_id,envio_id),
+  UNIQUE KEY uq_ac_envio_accion (negocio_id,envio_id,accion),
   INDEX idx_ac_generacion (negocio_id,cita_id,generacion),
   CONSTRAINT fk_ac_envio FOREIGN KEY (negocio_id,cita_id,generacion,tipo_envio,envio_id)
     REFERENCES envios_whatsapp(negocio_id,cita_id,generacion,tipo,id) ON DELETE RESTRICT,
@@ -1525,7 +1528,7 @@ CREATE TABLE filas_corte_reporte (
   estado ENUM('pendiente','confirmada','completada','cancelada','no_asistio') NOT NULL,
   origen ENUM('portal_publico','manual') NOT NULL,
   costo_aceptado DECIMAL(10,2) NULL,
-  causa_cancelacion ENUM('falta_confirmacion_plazo') NULL,
+  causa_cancelacion ENUM('falta_confirmacion_plazo','cliente_whatsapp') NULL,
   PRIMARY KEY (corte_id,cita_id),
   INDEX idx_fcr_orden (corte_id,fecha_civil,inicio_utc,cita_id),
   CONSTRAINT fk_fcr_corte FOREIGN KEY (corte_id) REFERENCES cortes_reporte(id) ON DELETE CASCADE

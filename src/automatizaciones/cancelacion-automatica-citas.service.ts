@@ -51,7 +51,9 @@ export class CancelacionAutomaticaCitasService {
 
     // Usa el mismo orden de bloqueo que el botón y la recepción de fallos de envío.
     const envio = await manager.findOne(EnvioWhatsapp, { where: { negocioId, citaId, generacion, tipo: 'inicial_pendiente' }, lock });
-    const accion = envio ? await manager.findOne(AccionConfirmacion, { where: { negocioId, citaId, generacion, envioId: envio.id }, lock }) : null;
+    const accion = envio ? await manager.findOne(AccionConfirmacion, {
+      where: { negocioId, citaId, generacion, envioId: envio.id, accion: 'confirmar' }, lock,
+    }) : null;
     const condicion = await manager.findOne(CondicionConfirmacionCita, { where: { id: candidata.id, negocioId, citaId, generacion }, lock });
     const ahora = this.reloj.ahora();
     const plazo = condicion?.vencimientoUtc;

@@ -5,6 +5,7 @@ import type { TipoEnvioWhatsapp } from './entities/envio-whatsapp.entity';
 export interface PlantillaWhatsapp {
   cuerpo: string[];
   respuestaRapida?: string;
+  respuestaCancelacion?: string;
 }
 
 /** Lista explícita de campos históricos que pueden salir de la cita hacia la bandeja. */
@@ -29,7 +30,7 @@ function fechaEnZona(instante: Date, zona: string): string {
 }
 
 type DatosPlantillaWhatsapp =
-  | { tipo: 'inicial_pendiente'; vencimientoUtc: Date | null; respuestaRapida: string }
+  | { tipo: 'inicial_pendiente'; vencimientoUtc: Date | null; respuestaRapida: string; respuestaCancelacion?: string }
   | { tipo: 'cancelacion_por_plazo' }
   | { tipo: Exclude<TipoEnvioWhatsapp, 'inicial_pendiente' | 'cancelacion_por_plazo'>; ubicacion: Pick<Sucursal, 'urlGoogleMaps' | 'direccion'> };
 
@@ -48,5 +49,6 @@ export function construirPlantillaWhatsapp(cita: Cita, datos: DatosPlantillaWhat
   cuerpo.push(datos.vencimientoUtc
     ? `Confirma antes de ${fechaEnZona(datos.vencimientoUtc, resumen.zonaHoraria)}. Si no confirmas, la cita puede quedar sujeta a cancelación.`
     : 'Seguimiento manual; sin cancelación automática por plazo.');
-  return { cuerpo, respuestaRapida: datos.respuestaRapida };
+  return { cuerpo, respuestaRapida: datos.respuestaRapida,
+    ...(datos.respuestaCancelacion ? { respuestaCancelacion: datos.respuestaCancelacion } : {}) };
 }
